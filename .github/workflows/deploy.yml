@@ -30,4 +30,4 @@ jobs:
         run: clasp push --force
 
       - name: Update deployment
-        run: clasp deploy --deploymentId AKfycbz7Z8rfDnQ4Aok-Jn_xs6NWGdw8Sr11TjQbV9JJIxcllgZMVAo74RR9tHeybgTCys6yyw --description "Auto-deploy $(date +'%Y-%m-%d %H:%M')"
+        run: clasp deploy --deploymentId AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd --description "Auto-deploy $(date +'%Y-%m-%d %H:%M')"
