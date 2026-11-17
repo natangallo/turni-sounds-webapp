@@ -1,0 +1,275 @@
+// ============================================================
+// TURNI SOUNDS — Google Apps Script Web App
+// Mobile-first. Accesso pubblico. Zero licenze.
+// ============================================================
+
+const SPREADSHEET_ID = '1QV_4sEf7BTYUfgG6kJYtKNCW5mTbpoxQj1Vimi7a6SU';
+
+// Tab da escludere dalla lettura dei turni
+const FOGLI_ESCLUSI = ['DATABASE BRANI', 'User settings', 'LEGENDA', 'RIEPILOGO'];
+
+// Classificazione label → gruppo (usata solo per colorare/raggruppare le persone).
+// NON definisce indici: quelli vengono letti dalla riga 4 del foglio.
+const LABEL_GROUP = {
+  'VOCE 1':          'voci',
+  'VOCE 2':          'voci',
+  'VOCE 3':          'voci',
+  'TASTIERE':        'band',
+  'PIANO':           'band',
+  'CHIT. ACUSTICA':  'band',
+  'CHIT. ELETTRICA': 'band',
+  'BASSO':           'band',
+  'BATTERIA':        'band',
+  'MIXER':           'regia',
+  'LUCI':            'regia',
+  'DIRETTA':         'regia',
+};
+
+// ============================================================
+// RILEVAZIONE DINAMICA COLONNE dalla riga 4 del foglio
+// Restituisce:
+//   ruoliCols  → [{col, label, group}]  (tutto tranne BRANI/NOTE/PULIZIA)
+//   braniCols  → [idx, ...]
+//   noteCol    → idx (o null)
+//   puliziaCol → idx (o null)
+// ============================================================
+function rilevaColonne(foglio) {
+  const lastCol   = foglio.getLastColumn();
+  const headerRow = foglio.getRange(4, 1, 1, lastCol).getValues()[0];
+
+  const ruoliCols  = [];
+  const braniCols  = [];
+  let   noteCol    = null;
+  let   puliziaCol = null;
+
+  headerRow.forEach((cell, i) => {
+    const label = String(cell).trim().toUpperCase();
+    if (!label) return;
+
+    if (label === 'BRANI') {
+      braniCols.push(i);
+    } else if (label === 'NOTE') {
+      noteCol = i;
+    } else if (label.includes('PULIZIA')) {
+      puliziaCol = i;
+    } else if (LABEL_GROUP[label] !== undefined) {
+      ruoliCols.push({ col: i, label: label, group: LABEL_GROUP[label] });
+    }
+  });
+
+  return { ruoliCols, braniCols, noteCol, puliziaCol, lastCol };
+}
+
+// ============================================================
+// ENTRY POINT WEB APP
+// ============================================================
+function doGet(e) {
+  const html = HtmlService.createTemplateFromFile('index');
+  return html.evaluate()
+    .setTitle('Turni Sounds')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+// ============================================================
+// API DATI — chiamate da client JS
+// ============================================================
+
+/**
+ * Restituisce tutti i servizi futuri con turni e brani.
+ * @returns {Array} lista servizi [{data, dataLabel, giornata, turni, brani, note, pulizia}]
+ */
+function getServiziProssimi() {
+  const oggi = new Date();
+  oggi.setHours(0, 0, 0, 0);
+  const braniDB   = getBraniDB();
+  const risultati = [];
+
+  const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const fogli = ss.getSheets();
+
+  fogli.forEach(foglio => {
+    const nomeMese = foglio.getName().trim().toUpperCase();
+    if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
+
+    try {
+      // Anno da cella C1 (fallback = anno corrente)
+      const header = foglio.getRange(1, 1, 1, 3).getValues()[0];
+      const anno   = parseInt(header[2]) || new Date().getFullYear();
+      const meseIndex = getMeseIndex(nomeMese);
+
+      // Rileva colonne dalla riga 4
+      const cols = rilevaColonne(foglio);
+      const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
+
+      dati.forEach(riga => {
+        const giornata = (riga[0] || '').toString().trim();
+        const giorno   = parseInt(riga[1]);
+        if (!giornata || !giorno || isNaN(giorno)) return;
+
+        const dataServizio = new Date(anno, meseIndex, giorno);
+        dataServizio.setHours(0, 0, 0, 0);
+        if (dataServizio < oggi) return;
+
+        // Almeno un ruolo compilato?
+        const haAttivita = cols.ruoliCols.some(r => (riga[r.col] || '').trim() !== '');
+        if (!haAttivita) return;
+
+        // Lista turni
+        const turni = [];
+        cols.ruoliCols.forEach(r => {
+          const persona = (riga[r.col] || '').trim();
+          if (persona) turni.push({ ruolo: r.label, persona, group: r.group });
+        });
+
+        // Lista brani con lookup YouTube
+        const brani = [];
+        cols.braniCols.forEach(b => {
+          const branoRaw = (riga[b] || '').trim();
+          if (!branoRaw) return;
+          const dbEntry = lookupBrano(braniDB, branoRaw);
+          brani.push({
+            testo:    branoRaw,
+            titolo:   dbEntry ? dbEntry.titolo   : branoRaw.split(' - ')[0],
+            tonalita: dbEntry ? dbEntry.tonalita : (branoRaw.split(' - ')[1] || ''),
+            youtube:  dbEntry ? dbEntry.youtube  : ''
+          });
+        });
+
+        risultati.push({
+          data:      dataServizio.getTime(),
+          dataLabel: formatData(dataServizio),
+          giornata:  capitalizza(giornata),
+          turni,
+          brani,
+          note:    cols.noteCol    !== null ? (riga[cols.noteCol]    || '').trim() : '',
+          pulizia: cols.puliziaCol !== null ? (riga[cols.puliziaCol] || '').trim() : ''
+        });
+      });
+
+    } catch (err) {
+      Logger.log('Errore foglio ' + foglio.getName() + ': ' + err.message);
+    }
+  });
+
+  risultati.sort((a, b) => a.data - b.data);
+  return risultati;
+}
+
+/**
+ * Lista univoca di persone nei prossimi 3 mesi (per il selettore nome).
+ */
+function getPersone() {
+  const persone = new Set();
+  const oggi    = new Date(); oggi.setHours(0,0,0,0);
+  const limite  = new Date(oggi); limite.setMonth(limite.getMonth() + 3);
+
+  SpreadsheetApp.openById(SPREADSHEET_ID).getSheets().forEach(foglio => {
+    const nomeMese = foglio.getName().trim().toUpperCase();
+    if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
+    try {
+      const header = foglio.getRange(1,1,1,3).getValues()[0];
+      const anno   = parseInt(header[2]) || new Date().getFullYear();
+      const meseIndex = getMeseIndex(nomeMese);
+      const cols = rilevaColonne(foglio);
+      const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
+
+      dati.forEach(riga => {
+        const giorno = parseInt(riga[1]);
+        if (!giorno || isNaN(giorno)) return;
+        const data = new Date(anno, meseIndex, giorno);
+        if (data < oggi || data > limite) return;
+        cols.ruoliCols.forEach(r => {
+          const p = (riga[r.col] || '').trim();
+          if (p) persone.add(p.toUpperCase());
+        });
+      });
+    } catch(e) {}
+  });
+
+  return Array.from(persone).sort();
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+function getBraniDB() {
+  const db = {};
+  try {
+    const foglio = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('DATABASE BRANI');
+    if (!foglio) return db;
+    const dati = foglio.getRange(2, 1, foglio.getLastRow() - 1, 4).getValues();
+    dati.forEach(riga => {
+      const titolo   = (riga[0] || '').trim();
+      const tonalita = (riga[1] || '').trim();
+      const youtube  = (riga[2] || '').trim();
+      const colD     = (riga[3] || '').trim(); // "TITOLO - TONALITÀ" (può essere vuota)
+      if (!titolo) return;
+
+      const entry = { titolo, tonalita, youtube };
+
+      // Strategia 1: colonna D esplicita
+      if (colD) {
+        db[colD]            = entry;
+        db[normalizza(colD)] = entry;
+      }
+      // Strategia 2: costruita da A + B
+      if (titolo && tonalita) {
+        const k = titolo + ' - ' + tonalita;
+        db[k]            = entry;
+        db[normalizza(k)] = entry;
+      }
+      // Strategia 3: solo titolo (fallback last-resort)
+      db[normalizza(titolo)] = entry;
+    });
+  } catch(e) {
+    Logger.log('Errore getBraniDB: ' + e.message);
+  }
+  return db;
+}
+
+/**
+ * Cerca un brano nel DB con tolleranza su spazi e maiuscole.
+ * Prova: stringa esatta → normalizzata → solo titolo (prima parte prima di " - ").
+ */
+function lookupBrano(braniDB, raw) {
+  if (!raw) return null;
+  return braniDB[raw]
+      || braniDB[normalizza(raw)]
+      || braniDB[normalizza(raw.split(' - ')[0])]
+      || null;
+}
+
+// Ricava l'indice 0-based del mese dal nome del tab.
+// Supporta: "NOVEMBRE", "NOVEMBRE 2026", "11-2026", "11/2026"
+function getMeseIndex(nomeTab) {
+  const MESI_IT = {
+    'GENNAIO':1,'FEBBRAIO':2,'MARZO':3,'APRILE':4,'MAGGIO':5,'GIUGNO':6,
+    'LUGLIO':7,'AGOSTO':8,'SETTEMBRE':9,'OTTOBRE':10,'NOVEMBRE':11,'DICEMBRE':12
+  };
+  for (const [nome, num] of Object.entries(MESI_IT)) {
+    if (nomeTab.includes(nome)) return num - 1;
+  }
+  const match = nomeTab.match(/(\d{1,2})[\/\-](\d{4})/);
+  if (match) return parseInt(match[1]) - 1;
+  return 0;
+}
+
+function normalizza(str) {
+  return str.trim().toUpperCase().replace(/\s+/g, ' ');
+}
+
+function capitalizza(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+}
+
+function formatData(d) {
+  const giorni = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+  const mesi   = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  return `${giorni[d.getDay()]} ${d.getDate()} ${mesi[d.getMonth()]} ${d.getFullYear()}`;
+}

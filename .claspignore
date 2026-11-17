@@ -1,0 +1,6 @@
+# File non da pushare su Apps Script
+README.md
+.github/
+.gitignore
+.claspignore
+*.md

@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Turni Sounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+
+/* ══════════════════════════════════════════
+   DESIGN TOKENS — LIGHT (default)
+══════════════════════════════════════════ */
+:root {
+  --bg:          #f4f3ff;
+  --bg2:         #eceaff;
+  --surface:     #ffffff;
+  --surface2:    #f8f7ff;
+  --border:      #e2e0fb;
+  --indigo:      #6366f1;
+  --indigo-lt:   #eef2ff;
+  --indigo-dk:   #4338ca;
+  --voci:        #ec4899;
+  --voci-lt:     #fdf2f8;
+  --voci-border: #f9a8d4;
+  --band:        #0ea5e9;
+  --band-lt:     #f0f9ff;
+  --band-border: #bae6fd;
+  --regia:       #f59e0b;
+  --regia-lt:    #fffbeb;
+  --regia-border:#fde68a;
+  --txt:         #1e1b4b;
+  --txt2:        #6b7280;
+  --txt3:        #9ca3af;
+  --shadow-sm:   0 1px 3px rgba(99,102,241,.08), 0 1px 2px rgba(0,0,0,.04);
+  --shadow:      0 4px 16px rgba(99,102,241,.12), 0 2px 4px rgba(0,0,0,.06);
+  --shadow-lg:   0 12px 32px rgba(99,102,241,.18);
+  --radius:      20px;
+  --radius-sm:   14px;
+  --radius-xs:   8px;
+  --tab-h:       68px;
+}
+
+/* ══════════════════════════════════════════
+   DARK THEME
+══════════════════════════════════════════ */
+[data-theme="dark"] {
+  --bg:          #0d0d1a;
+  --bg2:         #161626;
+  --surface:     #1a1a2e;
+  --surface2:    #22223a;
+  --border:      rgba(255,255,255,.08);
+  --indigo:      #818cf8;
+  --indigo-lt:   rgba(99,102,241,.18);
+  --indigo-dk:   #a5b4fc;
+  --voci:        #f472b6;
+  --voci-lt:     rgba(236,72,153,.15);
+  --voci-border: rgba(236,72,153,.3);
+  --band:        #38bdf8;
+  --band-lt:     rgba(14,165,233,.15);
+  --band-border: rgba(14,165,233,.3);
+  --regia:       #fbbf24;
+  --regia-lt:    rgba(245,158,11,.15);
+  --regia-border:rgba(245,158,11,.3);
+  --txt:         #f1f0ff;
+  --txt2:        #a9a8c8;
+  --txt3:        #6b6a8f;
+  --shadow-sm:   0 1px 3px rgba(0,0,0,.3);
+  --shadow:      0 4px 16px rgba(0,0,0,.4);
+  --shadow-lg:   0 12px 32px rgba(0,0,0,.5);
+}
+
+/* sistema prefers-color-scheme solo se data-theme="auto" */
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] {
+    --bg:          #0d0d1a;
+    --bg2:         #161626;
+    --surface:     #1a1a2e;
+    --surface2:    #22223a;
+    --border:      rgba(255,255,255,.08);
+    --indigo:      #818cf8;
+    --indigo-lt:   rgba(99,102,241,.18);
+    --indigo-dk:   #a5b4fc;
+    --voci:        #f472b6;
+    --voci-lt:     rgba(236,72,153,.15);
+    --voci-border: rgba(236,72,153,.3);
+    --band:        #38bdf8;
+    --band-lt:     rgba(14,165,233,.15);
+    --band-border: rgba(14,165,233,.3);
+    --regia:       #fbbf24;
+    --regia-lt:    rgba(245,158,11,.15);
+    --regia-border:rgba(245,158,11,.3);
+    --txt:         #f1f0ff;
+    --txt2:        #a9a8c8;
+    --txt3:        #6b6a8f;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.3);
+    --shadow:      0 4px 16px rgba(0,0,0,.4);
+    --shadow-lg:   0 12px 32px rgba(0,0,0,.5);
+  }
+}
+
+/* ══════════════════════════════════════════
+   RESET & BASE
+══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ══════════════════════════════════════════
+   SHELL
+══════════════════════════════════════════ */
+#app {
+  display: flex; flex-direction: column;
+  height: 100dvh; max-width: 480px; margin: 0 auto;
+}
+
+/* ══════════════════════════════════════════
+   HEADER
+══════════════════════════════════════════ */
+#header {
+  background: var(--surface);
+  border-bottom: 1.5px solid var(--border);
+  padding: 12px 14px 11px;
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.logo-mark {
+  width: 38px; height: 38px; border-radius: 13px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(99,102,241,.35);
+}
+.header-text { flex: 1; min-width: 0; }
+.header-text h1 { font-size: 16px; font-weight: 900; color: var(--txt); letter-spacing: -.3px; }
+.header-text p  { font-size: 11px; color: var(--txt3); margin-top: 1px; }
+
+/* theme toggle */
+#theme-btn {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--indigo-lt);
+  border: 1.5px solid var(--border);
+  color: var(--indigo);
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s;
+}
+#theme-btn:active { background: var(--bg2); }
+
+/* persona select */
+#persona-wrap { position: relative; flex-shrink: 0; }
+#persona-select {
+  appearance: none;
+  background: var(--indigo-lt);
+  border: 1.5px solid var(--border);
+  color: var(--indigo-dk);
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  padding: 7px 26px 7px 11px;
+  border-radius: 24px; cursor: pointer; outline: none;
+  max-width: 115px;
+}
+#persona-select:focus { border-color: var(--indigo); }
+#persona-wrap::after {
+  content: '\f107';
+  font-family: 'Font Awesome 6 Free'; font-weight: 900;
+  position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+  color: var(--indigo); font-size: 11px; pointer-events: none;
+}
+
+/* ══════════════════════════════════════════
+   SCROLL
+══════════════════════════════════════════ */
+#content {
+  flex: 1; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--tab-h) + 20px);
+}
+#content::-webkit-scrollbar { display: none; }
+
+/* ══════════════════════════════════════════
+   VIEWS
+══════════════════════════════════════════ */
+.view { display: none; }
+.view.active { display: block; animation: slideUp .2s ease; }
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.section-label {
+  padding: 18px 14px 8px;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: .07em; text-transform: uppercase;
+  color: var(--txt3);
+}
+
+/* ══════════════════════════════════════════
+   CHIP con icona strumento
+══════════════════════════════════════════ */
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 24px;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: .01em; white-space: nowrap;
+}
+.chip svg { width: 12px; height: 12px; flex-shrink: 0; }
+.chip .role-tag { font-size: 10px; font-weight: 500; opacity: .7; }
+
+/* su card featured (sfondo scuro sempre) */
+.chip-voci  { background: rgba(236,72,153,.22);  color: #fce7f3; border: 1px solid rgba(236,72,153,.35); }
+.chip-band  { background: rgba(14,165,233,.22);  color: #e0f2fe; border: 1px solid rgba(14,165,233,.35); }
+.chip-regia { background: rgba(245,158,11,.22);  color: #fef3c7; border: 1px solid rgba(245,158,11,.35); }
+.chip-me    { background: rgba(255,255,255,.28); color: #fff;    border: 1px solid rgba(255,255,255,.5);  box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+
+/* su card chiara (mini / miei turni) */
+.chip-flat-voci  { background: var(--voci-lt);  color: var(--voci);  border: 1px solid var(--voci-border); }
+.chip-flat-band  { background: var(--band-lt);  color: var(--band);  border: 1px solid var(--band-border); }
+.chip-flat-regia { background: var(--regia-lt); color: var(--regia); border: 1px solid var(--regia-border); }
+.chip-flat-me    { background: var(--indigo-lt); color: var(--indigo-dk); border: 1px solid var(--indigo); font-weight: 800; }
+
+/* ══════════════════════════════════════════
+   CARD FEATURED (primo evento)
+══════════════════════════════════════════ */
+.card-featured {
+  margin: 10px 14px 0;
+  background: linear-gradient(145deg, #6366f1, #7c3aed);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden; position: relative;
+}
+.card-featured::before {
+  content: ''; position: absolute;
+  top: -40px; right: -40px;
+  width: 140px; height: 140px; border-radius: 50%;
+  background: rgba(255,255,255,.07);
+}
+.card-featured::after {
+  content: ''; position: absolute;
+  bottom: -20px; left: 10px;
+  width: 90px; height: 90px; border-radius: 50%;
+  background: rgba(255,255,255,.04);
+}
+
+.cf-top {
+  padding: 18px 18px 0;
+  display: flex; align-items: flex-start; gap: 14px;
+  position: relative; z-index: 1;
+}
+.cf-date-pill {
+  background: rgba(255,255,255,.18);
+  border-radius: 13px; padding: 8px 14px;
+  text-align: center; flex-shrink: 0;
+  backdrop-filter: blur(4px);
+}
+.cf-date-pill .num { font-size: 26px; font-weight: 900; color: #fff; line-height: 1; }
+.cf-date-pill .mon { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.7); text-transform: uppercase; }
+.cf-info { flex: 1; }
+.cf-info .label-next { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 4px; }
+.cf-info .giornata   { font-size: 20px; font-weight: 900; color: #fff; letter-spacing: -.3px; line-height: 1.1; }
+.cf-info .data-txt   { font-size: 12px; color: rgba(255,255,255,.65); margin-top: 3px; }
+
+.cf-note {
+  margin: 12px 18px 0;
+  background: rgba(255,255,255,.12);
+  border-radius: 10px; padding: 9px 12px;
+  font-size: 12px; color: rgba(255,255,255,.85); line-height: 1.4;
+  position: relative; z-index: 1;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.cf-note i { color: rgba(255,255,255,.6); flex-shrink: 0; margin-top: 1px; }
+
+.cf-pulizia {
+  margin: 8px 18px 0;
+  background: rgba(245,158,11,.22);
+  border: 1px solid rgba(245,158,11,.35);
+  border-radius: 10px; padding: 9px 12px;
+  font-size: 12px; color: rgba(255,255,255,.9); line-height: 1.4;
+  position: relative; z-index: 1;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.cf-pulizia i { color: rgba(255,230,100,.8); flex-shrink: 0; margin-top: 1px; }
+.cf-pulizia strong { font-weight: 800; color: rgba(255,235,130,1); margin-right: 4px; }
+
+.cf-team {
+  padding: 14px 18px 18px;
+  position: relative; z-index: 1;
+}
+.group-block { margin-bottom: 10px; }
+.group-block:last-child { margin-bottom: 0; }
+.group-label {
+  font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+  color: rgba(255,255,255,.5); margin-bottom: 6px;
+}
+.chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cf-brani {
+  background: var(--surface);
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 14px 18px 18px;
+}
+.cf-brani .brani-title {
+  font-size: 11px; font-weight: 800; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--txt3);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 7px;
+}
+.cf-brani .brani-title i { color: var(--indigo); }
+
+/* ══════════════════════════════════════════
+   BRANO ROW (usato in cf-brani e scaletta)
+══════════════════════════════════════════ */
+.brano-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.brano-row:last-child { border-bottom: none; }
+.brano-idx {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: var(--indigo-lt);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: var(--indigo); flex-shrink: 0;
+}
+.brano-info { flex: 1; min-width: 0; }
+.brano-titolo { font-size: 14px; font-weight: 700; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brano-tona   { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.tona-badge {
+  min-width: 32px; height: 32px; padding: 0 8px; border-radius: 8px;
+  background: var(--indigo-lt); color: var(--indigo-dk);
+  font-size: 13px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.yt-btn {
+  width: 38px; height: 38px; border-radius: 11px;
+  background: #ff0000; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 14px; text-decoration: none; flex-shrink: 0;
+  box-shadow: 0 3px 8px rgba(255,0,0,.3);
+  -webkit-tap-highlight-color: transparent; transition: transform .12s;
+}
+.yt-btn:active { transform: scale(.93); }
+.yt-btn.disabled { background: var(--bg2); color: var(--txt3); box-shadow: none; pointer-events: none; }
+
+/* ══════════════════════════════════════════
+   CARD MINI (prossimamente)
+══════════════════════════════════════════ */
+.card-mini {
+  margin: 8px 14px 0;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 13px 14px;
+  display: flex; align-items: flex-start; gap: 13px;
+  box-shadow: var(--shadow-sm);
+}
+.mini-date {
+  background: var(--indigo-lt); border-radius: 10px;
+  padding: 6px 10px; text-align: center; flex-shrink: 0;
+}
+.mini-date .num { font-size: 20px; font-weight: 900; color: var(--indigo); line-height: 1; }
+.mini-date .mon { font-size: 10px; font-weight: 700; color: var(--txt3); text-transform: uppercase; }
+.mini-info { flex: 1; min-width: 0; }
+.mini-giornata { font-size: 14px; font-weight: 700; color: var(--txt); }
+.mini-data     { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.mini-chips    { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+
+/* ══════════════════════════════════════════
+   VIEW: MIEI TURNI
+══════════════════════════════════════════ */
+.mio-card {
+  margin: 8px 14px 0;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.mio-card.prossimo { border-color: var(--indigo); box-shadow: 0 0 0 1px rgba(99,102,241,.2), var(--shadow); }
+.mio-top { padding: 13px 14px; display: flex; align-items: center; gap: 13px; }
+.mio-date { flex-shrink: 0; min-width: 42px; text-align: center; }
+.mio-date .num { font-size: 26px; font-weight: 900; color: var(--txt); line-height: 1; }
+.mio-date .mon { font-size: 10px; font-weight: 700; color: var(--txt3); text-transform: uppercase; }
+.mio-info { flex: 1; min-width: 0; }
+.mio-giornata { font-size: 14px; font-weight: 700; color: var(--txt); }
+.mio-ruolo-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 5px; padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 700;
+}
+.mio-ruolo-chip svg { width: 12px; height: 12px; }
+.mio-countdown { flex-shrink: 0; text-align: right; }
+.mio-countdown .days       { font-size: 24px; font-weight: 900; color: var(--indigo); line-height: 1; }
+.mio-countdown .days-label { font-size: 10px; color: var(--txt3); margin-top: 2px; white-space: nowrap; }
+
+.mio-brani {
+  border-top: 1.5px solid var(--border);
+  padding: 9px 14px;
+  display: flex; gap: 5px; flex-wrap: wrap;
+}
+.brano-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 10px; color: var(--txt2);
+  text-decoration: none; -webkit-tap-highlight-color: transparent;
+  transition: background .12s;
+}
+.brano-pill .tona { font-weight: 800; color: var(--indigo); }
+.brano-pill.has-yt i { color: #ff0000; font-size: 10px; }
+.brano-pill:active { background: var(--indigo-lt); }
+
+/* ══════════════════════════════════════════
+   VIEW: SCALETTA
+══════════════════════════════════════════ */
+.scaletta-header {
+  margin: 10px 14px 0;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: var(--radius-sm); padding: 16px 18px; box-shadow: var(--shadow);
+}
+.scaletta-header .label   { font-size: 10px; font-weight: 800; letter-spacing: .07em; color: rgba(255,255,255,.6); text-transform: uppercase; margin-bottom: 3px; }
+.scaletta-header .giornata { font-size: 18px; font-weight: 900; color: #fff; }
+.scaletta-header .data     { font-size: 12px; color: rgba(255,255,255,.65); margin-top: 3px; }
+
+.scaletta-warning {
+  margin: 8px 14px 0;
+  background: var(--regia-lt);
+  border: 1.5px solid var(--regia-border);
+  border-radius: 10px; padding: 9px 13px;
+  font-size: 12px; color: var(--regia);
+  display: flex; align-items: center; gap: 8px; font-weight: 600;
+}
+
+.scaletta-card {
+  margin: 8px 14px 0;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.sb-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; border-bottom: 1.5px solid var(--border);
+  -webkit-tap-highlight-color: transparent; transition: background .1s;
+}
+.sb-row:last-child { border-bottom: none; }
+.sb-row:active { background: var(--bg); }
+.sb-num {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--indigo);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: #fff; flex-shrink: 0;
+}
+.sb-info { flex: 1; min-width: 0; }
+.sb-titolo { font-size: 15px; font-weight: 800; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-tona   { font-size: 12px; color: var(--txt3); margin-top: 3px; }
+.sb-tona strong { color: var(--indigo); font-weight: 800; }
+.sb-badge {
+  min-width: 36px; height: 36px; padding: 0 10px; border-radius: 10px;
+  background: var(--indigo-lt); color: var(--indigo-dk);
+  font-size: 15px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.yt-big {
+  width: 48px; height: 48px; border-radius: 14px;
+  background: #ff0000; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 20px; text-decoration: none; flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(255,0,0,.3);
+  -webkit-tap-highlight-color: transparent; transition: transform .12s;
+}
+.yt-big:active { transform: scale(.93); }
+.yt-big.disabled { background: var(--bg2); color: var(--txt3); box-shadow: none; pointer-events: none; }
+
+.apri-tutti-wrap { margin: 10px 14px 4px; }
+.apri-tutti-btn {
+  width: 100%; padding: 15px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: #fff; font-family: inherit; font-size: 14px; font-weight: 800;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 4px 14px rgba(255,0,0,.3);
+  -webkit-tap-highlight-color: transparent; transition: transform .12s;
+}
+.apri-tutti-btn:active { transform: scale(.98); }
+
+/* ══════════════════════════════════════════
+   EMPTY / ERROR / LOADING
+══════════════════════════════════════════ */
+.empty { padding: 56px 24px; text-align: center; }
+.empty .icon {
+  width: 72px; height: 72px; border-radius: 24px;
+  background: var(--indigo-lt);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; color: var(--indigo); margin: 0 auto 16px;
+}
+.empty p { font-size: 14px; color: var(--txt2); line-height: 1.5; }
+
+#loading {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 20px; z-index: 999;
+  transition: opacity .25s, visibility .25s;
+}
+#loading.gone { opacity: 0; visibility: hidden; }
+.load-logo {
+  width: 64px; height: 64px; border-radius: 20px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; box-shadow: 0 8px 24px rgba(99,102,241,.4);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+.load-text { font-size: 14px; font-weight: 600; color: var(--txt2); }
+
+.error-box {
+  margin: 20px 14px;
+  background: #fff1f2; border: 1.5px solid #fecdd3;
+  border-radius: var(--radius-sm); padding: 20px; text-align: center; color: #be123c;
+}
+.error-box i { font-size: 28px; margin-bottom: 10px; display: block; }
+.retry-btn {
+  margin-top: 14px; padding: 10px 24px;
+  background: var(--indigo); color: #fff; border: none;
+  border-radius: 24px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+/* ══════════════════════════════════════════
+   TAB BAR
+══════════════════════════════════════════ */
+#tab-bar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px; height: var(--tab-h);
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1.5px solid var(--border);
+  display: flex; align-items: stretch; z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+[data-theme="dark"] #tab-bar,
+[data-theme="auto"] #tab-bar {
+  background: rgba(26,26,46,.92);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] #tab-bar { background: rgba(26,26,46,.92); }
+}
+.tab {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  font-size: 10px; font-weight: 700; letter-spacing: .02em;
+  color: var(--txt3); cursor: pointer; border: none; background: none;
+  -webkit-tap-highlight-color: transparent; position: relative; padding: 8px 4px;
+  transition: color .15s;
+}
+.tab i { font-size: 21px; transition: transform .2s; }
+.tab.active { color: var(--indigo); }
+.tab.active i { transform: scale(1.1); }
+.tab.active::before {
+  content: ''; position: absolute;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 36px; height: 3px;
+  border-radius: 0 0 4px 4px; background: var(--indigo);
+}
+
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-logo">🎵</div>
+  <div class="load-text">Carico i turni…</div>
+</div>
+
+<div id="app">
+  <div id="header">
+    <div class="logo-mark">🎵</div>
+    <div class="header-text">
+      <h1>Turni Sounds</h1>
+      <p id="last-update">Prison Ministry Italia</p>
+    </div>
+    <button id="theme-btn" onclick="toggleTheme()" title="Cambia tema">
+      <i id="theme-icon" class="fa-solid fa-circle-half-stroke"></i>
+    </button>
+    <div id="persona-wrap">
+      <select id="persona-select"><option value="">Tutti</option></select>
+    </div>
+  </div>
+
+  <div id="content">
+    <!-- VIEW: EVENTI -->
+    <div class="view active" id="view-eventi">
+      <div id="eventi-content"></div>
+    </div>
+    <!-- VIEW: MIEI TURNI -->
+    <div class="view" id="view-miei">
+      <div id="miei-content"></div>
+    </div>
+    <!-- VIEW: SCALETTA -->
+    <div class="view" id="view-scaletta">
+      <div id="scaletta-content"></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-bar">
+  <button class="tab active" data-view="view-eventi" onclick="switchTab(this)">
+    <i class="fa-solid fa-calendar-days"></i>
+    Eventi
+  </button>
+  <button class="tab" data-view="view-miei" onclick="switchTab(this)">
+    <i class="fa-solid fa-user-clock"></i>
+    Miei Turni
+  </button>
+  <button class="tab" data-view="view-scaletta" onclick="switchTab(this)">
+    <i class="fa-solid fa-music"></i>
+    Scaletta
+  </button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// ICONE PER RUOLO (inline SVG minimalisti)
+// ══════════════════════════════════════════════
+const ROLE_ICONS = {
+  'VOCE 1':          micSVG(),
+  'VOCE 2':          micSVG(),
+  'VOCE 3':          micSVG(),
+  'TASTIERE':        keyboardSVG(),
+  'PIANO':           keyboardSVG(),
+  'CHIT. ACUSTICA':  guitarSVG(),
+  'CHIT. ELETTRICA': guitarSVG(),
+  'BASSO':           bassSVG(),
+  'BATTERIA':        drumSVG(),
+  'MIXER':           slidersSVG(),
+  'LUCI':            lightSVG(),
+  'DIRETTA':         videoSVG(),
+};
+
+function micSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="2" width="6" height="11" rx="3"/>
+    <path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>
+  </svg>`;
+}
+function keyboardSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="6" width="20" height="12" rx="2"/>
+    <line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="10" x2="10" y2="14"/>
+    <line x1="14" y1="10" x2="14" y2="14"/><line x1="18" y1="10" x2="18" y2="14"/>
+    <line x1="8" y1="10" x2="8" y2="12"/><line x1="12" y1="10" x2="12" y2="12"/>
+    <line x1="16" y1="10" x2="16" y2="12"/>
+  </svg>`;
+}
+function guitarSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.2 15.8a4 4 0 1 0 5.6-5.6L7.5 1l-1.4 2.1 2.8 2.8-1.4 1.4-2.8-2.8L3 5.9l2.8 2.8-1.4 1.4L1.6 7.3 0 8.7l9.2 9.2"/>
+    <circle cx="16" cy="8" r="1" fill="currentColor"/>
+  </svg>`;
+}
+function bassSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 17a4 4 0 1 0 5.6-5.6L7 3 5 5l3 3-1.5 1.5L3.5 6 2 7.5l9 9"/>
+    <line x1="17" y1="4" x2="20" y2="4"/><line x1="20" y1="4" x2="20" y2="7"/>
+  </svg>`;
+}
+function drumSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="9" rx="10" ry="4"/>
+    <path d="M2 9v8a10 4 0 0 0 20 0V9"/>
+    <line x1="8" y1="2" x2="4" y2="6"/><line x1="16" y1="2" x2="20" y2="6"/>
+  </svg>`;
+}
+function slidersSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+    <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+    <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+    <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/>
+    <line x1="17" y1="16" x2="23" y2="16"/>
+  </svg>`;
+}
+function lightSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 14a5 5 0 1 0-6 0l-1 6h8l-1-6z"/>
+    <line x1="9.5" y1="20" x2="14.5" y2="20"/>
+  </svg>`;
+}
+function videoSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+  </svg>`;
+}
+
+// ══════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════
+let themeState = localStorage.getItem('ts_theme') || 'auto'; // auto | light | dark
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', themeState);
+  const icon = document.getElementById('theme-icon');
+  if (icon) {
+    icon.className = themeState === 'auto'
+      ? 'fa-solid fa-circle-half-stroke'
+      : themeState === 'dark'
+        ? 'fa-solid fa-moon'
+        : 'fa-solid fa-sun';
+  }
+}
+
+function toggleTheme() {
+  themeState = themeState === 'auto' ? 'dark' : themeState === 'dark' ? 'light' : 'auto';
+  localStorage.setItem('ts_theme', themeState);
+  applyTheme();
+}
+
+// rilevazione automatica giorno/notte per la modalità "auto"
+// (in aggiunta a prefers-color-scheme, applica dark tra le 20:00 e le 7:00)
+function checkTimeBasedTheme() {
+  if (themeState !== 'auto') return;
+  const h = new Date().getHours();
+  const isNight = h >= 20 || h < 7;
+  document.documentElement.setAttribute('data-theme', isNight ? 'dark' : 'light');
+}
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let servizi     = [];
+let personaFilt = '';
+
+// ══════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme();
+  checkTimeBasedTheme();
+  setInterval(checkTimeBasedTheme, 60000); // rivaluta ogni minuto
+
+  google.script.run
+    .withSuccessHandler(onDati)
+    .withFailureHandler(onErrore)
+    .getServiziProssimi();
+
+  google.script.run
+    .withSuccessHandler(onPersone)
+    .withFailureHandler(() => {})
+    .getPersone();
+});
+
+function onDati(data) {
+  servizi = data || [];
+  renderAll();
+  document.getElementById('loading').classList.add('gone');
+  document.getElementById('last-update').textContent =
+    'Aggiornato ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+}
+
+function onPersone(list) {
+  const sel = document.getElementById('persona-select');
+  (list||[]).forEach(p => {
+    const o = document.createElement('option');
+    o.value = p; o.textContent = fmt(p); sel.appendChild(o);
+  });
+  const saved = localStorage.getItem('ts_persona');
+  if (saved) { sel.value = saved; personaFilt = saved; renderAll(); }
+  sel.addEventListener('change', () => {
+    personaFilt = sel.value;
+    localStorage.setItem('ts_persona', personaFilt);
+    renderAll();
+  });
+}
+
+function onErrore(err) {
+  document.getElementById('loading').classList.add('gone');
+  document.getElementById('eventi-content').innerHTML =
+    `<div class="error-box">
+       <i class="fa-solid fa-triangle-exclamation"></i>
+       Errore nel caricamento.<br><small>${esc(err.message||err)}</small>
+       <br><button class="retry-btn" onclick="location.reload()">Riprova</button>
+     </div>`;
+}
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+function renderAll() {
+  renderEventi();
+  renderMieiTurni();
+  renderScaletta();
+}
+
+// ── VIEW 1: EVENTI ───────────────────────────
+function renderEventi() {
+  const el = document.getElementById('eventi-content');
+  if (!servizi.length) {
+    el.innerHTML = emptyState('fa-calendar-xmark','Nessun evento in programma');
+    return;
+  }
+  let html = '<div class="section-label">Prossimo evento</div>';
+  html += cardFeatured(servizi[0]);
+  if (servizi.length > 1) {
+    html += '<div class="section-label" style="margin-top:14px">Prossimamente</div>';
+    servizi.slice(1, 6).forEach(s => { html += cardMini(s); });
+  }
+  el.innerHTML = html;
+}
+
+function cardFeatured(s) {
+  const d = new Date(s.data);
+  const noteHtml = s.note
+    ? `<div class="cf-note"><i class="fa-solid fa-circle-info"></i><span>${esc(s.note)}</span></div>` : '';
+  const puliziaHtml = s.pulizia
+    ? `<div class="cf-pulizia"><i class="fa-solid fa-broom"></i><span><strong>Pulizia palco:</strong>${esc(s.pulizia)}</span></div>` : '';
+
+  const renderGroup = (lista, grp, label) => !lista.length ? '' : `
+    <div class="group-block">
+      <div class="group-label">${label}</div>
+      <div class="chips-wrap">${lista.map(t => {
+        const me = isMe(t.persona);
+        const icon = ROLE_ICONS[t.ruolo] || '';
+        return `<span class="chip ${me ? 'chip-me' : 'chip-'+grp}">
+          ${icon}${esc(fmt(t.persona))}
+          <span class="role-tag">${esc(t.ruolo)}</span>
+        </span>`;
+      }).join('')}</div>
+    </div>`;
+
+  const braниHtml = !s.brani.length ? '' : `
+    <div class="cf-brani">
+      <div class="brani-title"><i class="fa-solid fa-list-ol"></i> Scaletta</div>
+      ${s.brani.map((b,i) => `
+        <div class="brano-row">
+          <div class="brano-idx">${i+1}</div>
+          <div class="brano-info">
+            <div class="brano-titolo">${esc(b.titolo)}</div>
+            <div class="brano-tona">Tonalità <strong>${esc(b.tonalita||'—')}</strong></div>
+          </div>
+          <div class="tona-badge">${esc(b.tonalita||'?')}</div>
+          <a class="yt-btn${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
+            <i class="fa-brands fa-youtube"></i>
+          </a>
+        </div>`).join('')}
+    </div>`;
+
+  return `
+    <div class="card-featured">
+      <div class="cf-top">
+        <div class="cf-date-pill">
+          <div class="num">${d.getDate()}</div>
+          <div class="mon">${mon(d)}</div>
+        </div>
+        <div class="cf-info">
+          <div class="label-next">▶ Prossimo</div>
+          <div class="giornata">${esc(s.giornata)}</div>
+          <div class="data-txt">${esc(s.dataLabel)}</div>
+        </div>
+      </div>
+      ${noteHtml}
+      ${puliziaHtml}
+      <div class="cf-team">
+        ${renderGroup(s.turni.filter(t=>t.group==='voci'),  'voci',  'Voci')}
+        ${renderGroup(s.turni.filter(t=>t.group==='band'),  'band',  'Band')}
+        ${renderGroup(s.turni.filter(t=>t.group==='regia'), 'regia', 'Regia & Media')}
+      </div>
+      ${braниHtml}
+    </div>`;
+}
+
+function cardMini(s) {
+  const d = new Date(s.data);
+  const teamHtml = s.turni.map(t => {
+    const me   = isMe(t.persona);
+    const cls  = me ? 'chip-flat-me' : 'chip-flat-' + t.group;
+    const icon = ROLE_ICONS[t.ruolo] || '';
+    return `<span class="chip ${cls}">${icon} ${esc(fmt(t.persona))}</span>`;
+  }).join('');
+
+  return `
+    <div class="card-mini">
+      <div class="mini-date">
+        <div class="num">${d.getDate()}</div>
+        <div class="mon">${mon(d)}</div>
+      </div>
+      <div class="mini-info">
+        <div class="mini-giornata">${esc(s.giornata)}</div>
+        <div class="mini-data">${esc(s.dataLabel)}</div>
+        <div class="mini-chips">${teamHtml}</div>
+      </div>
+    </div>`;
+}
+
+// ── VIEW 2: MIEI TURNI ───────────────────────
+function renderMieiTurni() {
+  const el = document.getElementById('miei-content');
+  if (!personaFilt) {
+    el.innerHTML = `<div class="empty" style="padding-top:48px">
+      <div class="icon"><i class="fa-solid fa-user-circle"></i></div>
+      <p>Seleziona il tuo nome in alto<br>per vedere i tuoi turni</p>
+    </div>`;
+    return;
+  }
+  const oggi = new Date(); oggi.setHours(0,0,0,0);
+  const miei = servizi.filter(s => s.turni.some(t => isMe(t.persona)));
+  if (!miei.length) {
+    el.innerHTML = emptyState('fa-mug-hot', `Nessun turno in programma 🎉`);
+    return;
+  }
+  let html = `<div class="section-label">${esc(fmt(personaFilt))} — ${miei.length} turni</div>`;
+  miei.forEach((s, i) => {
+    const d      = new Date(s.data);
+    const diff   = Math.round((s.data - oggi.getTime()) / 86400000);
+    const dLabel = diff===0 ? 'Oggi!' : diff===1 ? 'Domani' : `${diff} giorni`;
+    const mioT   = s.turni.find(t => isMe(t.persona));
+    const grp    = mioT?.group || 'band';
+    const icon   = mioT ? (ROLE_ICONS[mioT.ruolo]||'') : '';
+
+    const braниPills = s.brani.map(b =>
+      b.youtube
+        ? `<a class="brano-pill has-yt" href="${esc(b.youtube)}" target="_blank" rel="noopener">
+             <i class="fa-brands fa-youtube"></i> ${esc(b.titolo)} <span class="tona">${esc(b.tonalita)}</span>
+           </a>`
+        : `<span class="brano-pill">${esc(b.titolo)} <span class="tona">${esc(b.tonalita)}</span></span>`
+    ).join('');
+
+    html += `
+      <div class="mio-card${i===0?' prossimo':''}">
+        <div class="mio-top">
+          <div class="mio-date">
+            <div class="num">${d.getDate()}</div>
+            <div class="mon">${mon(d)}</div>
+          </div>
+          <div class="mio-info">
+            <div class="mio-giornata">${esc(s.giornata)}</div>
+            <span class="mio-ruolo-chip chip-flat-${grp}">${icon} ${esc(mioT?.ruolo||'')}</span>
+          </div>
+          <div class="mio-countdown">
+            <div class="days">${diff===0?'!':diff}</div>
+            <div class="days-label">${dLabel}</div>
+          </div>
+        </div>
+        ${s.brani.length?`<div class="mio-brani">${braниPills}</div>`:''}
+      </div>`;
+  });
+  el.innerHTML = html;
+}
+
+// ── VIEW 3: SCALETTA ─────────────────────────
+// Mostra la scaletta del PRIMO servizio che ha brani,
+// non necessariamente il primo cronologico.
+function renderScaletta() {
+  const el = document.getElementById('scaletta-content');
+
+  // Cerca il primo con brani
+  const primoConBrani = servizi.find(s => s.brani && s.brani.length > 0);
+
+  if (!primoConBrani) {
+    el.innerHTML = emptyState('fa-music', 'Nessuna scaletta ancora disponibile');
+    return;
+  }
+
+  // Se non coincide con il primo servizio, avvisa
+  const isPrimoAssoluto = servizi[0] && primoConBrani.data === servizi[0].data;
+  const warningHtml = !isPrimoAssoluto
+    ? `<div class="scaletta-warning">
+         <i class="fa-solid fa-triangle-exclamation"></i>
+         Il prossimo servizio non ha ancora una scaletta.
+       </div>`
+    : '';
+
+  const hasYT = primoConBrani.brani.some(b => b.youtube);
+
+  el.innerHTML = `
+    <div class="scaletta-header">
+      <div class="label">Scaletta</div>
+      <div class="giornata">${esc(primoConBrani.giornata)}</div>
+      <div class="data">${esc(primoConBrani.dataLabel)}</div>
+    </div>
+    ${warningHtml}
+    <div class="scaletta-card">
+      ${primoConBrani.brani.map((b, i) => `
+        <div class="sb-row">
+          <div class="sb-num">${i+1}</div>
+          <div class="sb-info">
+            <div class="sb-titolo">${esc(b.titolo)}</div>
+            <div class="sb-tona">Tonalità <strong>${esc(b.tonalita||'—')}</strong></div>
+          </div>
+          <div class="sb-badge">${esc(b.tonalita||'?')}</div>
+          <a class="yt-big${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
+            <i class="fa-brands fa-youtube"></i>
+          </a>
+        </div>`).join('')}
+    </div>
+    ${hasYT ? `<div class="apri-tutti-wrap">
+      <button class="apri-tutti-btn" onclick="apriTutti()">
+        <i class="fa-brands fa-youtube"></i> Apri tutti su YouTube
+      </button>
+    </div>` : ''}`;
+}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function switchTab(el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(el.dataset.view).classList.add('active');
+  document.getElementById('content').scrollTop = 0;
+}
+
+function isMe(nome) {
+  return personaFilt && nome && nome.toUpperCase() === personaFilt.toUpperCase();
+}
+function fmt(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ''; }
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function mon(d) {
+  return ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'][d.getMonth()];
+}
+function emptyState(icon, msg) {
+  return `<div class="empty"><div class="icon"><i class="fa-solid ${icon}"></i></div><p>${msg}</p></div>`;
+}
+function apriTutti() {
+  const s = servizi.find(s => s.brani && s.brani.length);
+  if (!s) return;
+  s.brani.filter(b=>b.youtube).forEach((b,i) => setTimeout(()=>window.open(b.youtube,'_blank'), i*300));
+}
+</script>
+</body>
+</html>
