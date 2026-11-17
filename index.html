@@ -828,7 +828,7 @@ function cardFeatured(s) {
       }).join('')}</div>
     </div>`;
 
-  const braниHtml = !s.brani.length ? '' : `
+  const braniHtml = !s.brani.length ? '' : `
     <div class="cf-brani">
       <div class="brani-title"><i class="fa-solid fa-list-ol"></i> Scaletta</div>
       ${s.brani.map((b,i) => `
@@ -839,7 +839,7 @@ function cardFeatured(s) {
             <div class="brano-tona">Tonalità <strong>${esc(b.tonalita||'—')}</strong></div>
           </div>
           <div class="tona-badge">${esc(b.tonalita||'?')}</div>
-          <a class="yt-btn${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
+          <a class="yt-big${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
             <i class="fa-brands fa-youtube"></i>
           </a>
         </div>`).join('')}
@@ -865,7 +865,7 @@ function cardFeatured(s) {
         ${renderGroup(s.turni.filter(t=>t.group==='band'),  'band',  'Band')}
         ${renderGroup(s.turni.filter(t=>t.group==='regia'), 'regia', 'Regia & Media')}
       </div>
-      ${braниHtml}
+      ${braniHtml}
     </div>`;
 }
 
@@ -917,7 +917,7 @@ function renderMieiTurni() {
     const grp    = mioT?.group || 'band';
     const icon   = mioT ? (ROLE_ICONS[mioT.ruolo]||'') : '';
 
-    const braниPills = s.brani.map(b =>
+    const braniPills = s.brani.map(b =>
       b.youtube
         ? `<a class="brano-pill has-yt" href="${esc(b.youtube)}" target="_blank" rel="noopener">
              <i class="fa-brands fa-youtube"></i> ${esc(b.titolo)} <span class="tona">${esc(b.tonalita)}</span>
@@ -941,7 +941,7 @@ function renderMieiTurni() {
             <div class="days-label">${dLabel}</div>
           </div>
         </div>
-        ${s.brani.length?`<div class="mio-brani">${braниPills}</div>`:''}
+        ${s.brani.length?`<div class="mio-brani">${braniPills}</div>`:''}
       </div>`;
   });
   el.innerHTML = html;

@@ -64,6 +64,12 @@ function rilevaColonne(foglio) {
 // ENTRY POINT WEB APP
 // ============================================================
 function doGet(e) {
+  // ?debug=1 → risponde con JSON diagnostico
+  if (e && e.parameter && e.parameter.debug === '1') {
+    return ContentService
+      .createTextOutput(JSON.stringify(debugBrani(), null, 2))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   const html = HtmlService.createTemplateFromFile('index');
   return html.evaluate()
     .setTitle('Turni Sounds')
@@ -73,6 +79,46 @@ function doGet(e) {
 
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/**
+ * DEBUG — chiama questa dal client o da Apps Script direttamente.
+ * Restituisce: chiavi del DB brani + valori grezzi letti dalle colonne BRANI.
+ */
+function debugBrani() {
+  const ss     = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const braniDB = getBraniDB();
+  const out    = { dbSize: Object.keys(braniDB).length, dbSample: [], fogli: [] };
+
+  // Mostra prime 5 chiavi del DB (con youtube)
+  Object.entries(braniDB).slice(0, 10).forEach(([k, v]) => {
+    out.dbSample.push({ key: k, youtube: v.youtube });
+  });
+
+  // Per ogni tab mensile: valori grezzi + risultato lookup
+  ss.getSheets().forEach(foglio => {
+    const nome = foglio.getName().trim().toUpperCase();
+    if (FOGLI_ESCLUSI.some(e => nome.includes(e.toUpperCase()))) return;
+    const cols = rilevaColonne(foglio);
+    const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
+    const lookup = [];
+    dati.forEach(riga => {
+      cols.braniCols.forEach(b => {
+        const v = (riga[b] || '').trim();
+        if (!v) return;
+        const hit = lookupBrano(braniDB, v);
+        lookup.push({
+          raw:      v,
+          norm:     normalizza(v),
+          found:    !!hit,
+          youtube:  hit ? hit.youtube : null
+        });
+      });
+    });
+    if (lookup.length) out.fogli.push({ tab: foglio.getName(), braniCols: cols.braniCols, lookup });
+  });
+
+  return out;
 }
 
 // ============================================================
