@@ -28,3 +28,6 @@ jobs:
 
       - name: Push to Apps Script
         run: clasp push --force
+
+      - name: Update deployment
+        run: clasp deploy --deploymentId AKfycbz7Z8rfDnQ4Aok-Jn_xs6NWGdw8Sr11TjQbV9JJIxcllgZMVAo74RR9tHeybgTCys6yyw --description "Auto-deploy $(date +'%Y-%m-%d %H:%M')"
