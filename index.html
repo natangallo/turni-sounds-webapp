@@ -434,7 +434,7 @@ function renderScaletta() {
        </div>`
     : '';
 
-  const hasYT = primoConBrani.brani.some(b => b.youtube);
+  const playlistUrl = getScalettaYouTubeUrl(primoConBrani.brani);
 
   el.innerHTML = `
     <div class="scaletta-header">
@@ -457,10 +457,10 @@ function renderScaletta() {
           </a>
         </div>`).join('')}
     </div>
-    ${hasYT ? `<div class="apri-tutti-wrap">
-      <button class="apri-tutti-btn" onclick="apriTutti()">
+    ${playlistUrl ? `<div class="apri-tutti-wrap">
+      <a class="apri-tutti-btn" href="${esc(playlistUrl)}" target="_blank" rel="noopener">
         <i class="fa-brands fa-youtube"></i> Apri tutti su YouTube
-      </button>
+      </a>
     </div>` : ''}`;
 }
 
@@ -488,10 +488,26 @@ function mon(d) {
 function emptyState(icon, msg) {
   return `<div class="empty"><div class="icon"><i class="fa-solid ${icon}"></i></div><p>${msg}</p></div>`;
 }
+
+function getYouTubeId(url) {
+  if (!url) return null;
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|(?:embed|v)\/))([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+function getScalettaYouTubeUrl(brani) {
+  if (!brani || !brani.length) return null;
+  const ids = brani.map(b => getYouTubeId(b.youtube)).filter(Boolean);
+  if (!ids.length) return null;
+  if (ids.length === 1) return 'https://www.youtube.com/watch?v=' + ids[0];
+  return 'https://www.youtube.com/watch_videos?video_ids=' + ids.join(',');
+}
+
 function apriTutti() {
   const s = servizi.find(s => s.brani && s.brani.length);
   if (!s) return;
-  s.brani.filter(b=>b.youtube).forEach((b,i) => setTimeout(()=>window.open(b.youtube,'_blank'), i*300));
+  const url = getScalettaYouTubeUrl(s.brani);
+  if (url) window.open(url, '_blank');
 }
 
 // ══════════════════════════════════════════════
@@ -535,7 +551,7 @@ function openSheet(idx) {
 
   let scalettaHtml = '';
   if (s.brani && s.brani.length) {
-    const hasYT = s.brani.some(b => b.youtube);
+    const sheetPlaylistUrl = getScalettaYouTubeUrl(s.brani);
     scalettaHtml = `
       <div class="sheet-section-label">Scaletta</div>
       <div class="sheet-scaletta">
@@ -552,9 +568,9 @@ function openSheet(idx) {
             </a>
           </div>`).join('')}
       </div>
-      ${hasYT ? `<button class="sheet-apri-tutti" onclick="apriTuttiSheet()">
+      ${sheetPlaylistUrl ? `<a class="sheet-apri-tutti" href="${esc(sheetPlaylistUrl)}" target="_blank" rel="noopener">
         <i class="fa-brands fa-youtube"></i> Apri tutti su YouTube
-      </button>` : ''}`;
+      </a>` : ''}`;
   } else {
     scalettaHtml = `<div class="sheet-section-label" style="color:var(--txt3);margin-top:14px">Nessuna scaletta inserita</div>`;
   }
@@ -593,9 +609,8 @@ function closeSheet() {
 
 function apriTuttiSheet() {
   if (!sheetServizio) return;
-  sheetServizio.brani.filter(b => b.youtube).forEach((b, i) =>
-    setTimeout(() => window.open(b.youtube, '_blank'), i * 300)
-  );
+  const url = getScalettaYouTubeUrl(sheetServizio.brani);
+  if (url) window.open(url, '_blank');
 }
 
 // Swipe-down per chiudere il bottom sheet
