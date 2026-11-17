@@ -459,7 +459,7 @@ function renderScaletta() {
     </div>
     ${playlistUrl ? `<div class="apri-tutti-wrap">
       <a class="apri-tutti-btn" href="${esc(playlistUrl)}" target="_blank" rel="noopener">
-        <i class="fa-brands fa-youtube"></i> Apri tutti su YouTube
+        <i class="fa-brands fa-youtube"></i> Apri playlist su YouTube
       </a>
     </div>` : ''}`;
 }
@@ -569,7 +569,7 @@ function openSheet(idx) {
           </div>`).join('')}
       </div>
       ${sheetPlaylistUrl ? `<a class="sheet-apri-tutti" href="${esc(sheetPlaylistUrl)}" target="_blank" rel="noopener">
-        <i class="fa-brands fa-youtube"></i> Apri tutti su YouTube
+        <i class="fa-brands fa-youtube"></i> Apri playlist su YouTube
       </a>` : ''}`;
   } else {
     scalettaHtml = `<div class="sheet-section-label" style="color:var(--txt3);margin-top:14px">Nessuna scaletta inserita</div>`;
