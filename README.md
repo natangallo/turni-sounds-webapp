@@ -235,16 +235,21 @@ const ROLE_ICONS = {
 };
 ```
 
-### Cambiare i colori dei gruppi
+### Cambiare i colori o lo stile (Design System)
 
-In `index.html`, modifica le variabili CSS:
+In `css.html`, modifica i token e le variabili CSS del tema:
 ```css
 :root {
-  --voci:  #ec4899;  /* rosa  — Voci */
-  --band:  #0ea5e9;  /* azzurro — Band */
-  --regia: #f59e0b;  /* ambra — Regia */
+  --voci:  #d81b60;  /* Voci */
+  --band:  #0284c7;  /* Band */
+  --regia: #d97706;  /* Regia & Media */
 }
 ```
+
+### Struttura modulare HTML & CSS
+Il frontend usa il pattern di templating ufficiale di Apps Script:
+- `css.html`: contiene tutti gli stili, token grafici (brand Sabaoth Torino) e temi light/dark.
+- `index.html`: include il CSS con `<?!= include('css'); ?>` e gestisce la struttura DOM e la logica JavaScript.
 
 ### Aggiungere tab da escludere
 
@@ -260,7 +265,8 @@ const FOGLI_ESCLUSI = ['DATABASE BRANI', 'User settings', 'LEGENDA', 'RIEPILOGO'
 ```
 turni-sounds-webapp/
 ├── Code.gs              # Backend Apps Script — legge il foglio, espone le API
-├── index.html           # Frontend — UI mobile-first completa
+├── index.html           # Frontend — UI mobile-first e logica client
+├── css.html             # Stili e Design Tokens (Sabaoth Torino Brand)
 ├── appsscript.json      # Manifest Apps Script (timezone, permessi)
 ├── .clasp.json          # Collega il repo al progetto Apps Script
 ├── .claspignore         # File da non pushare su Apps Script
