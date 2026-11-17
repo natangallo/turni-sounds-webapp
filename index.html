@@ -487,6 +487,139 @@ html, body {
 .apri-tutti-btn:active { transform: scale(.98); }
 
 /* ══════════════════════════════════════════
+   BOTTOM SHEET — dettaglio evento
+══════════════════════════════════════════ */
+#sheet-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  z-index: 200; opacity: 0; visibility: hidden;
+  transition: opacity .25s, visibility .25s;
+  backdrop-filter: blur(3px);
+}
+#sheet-backdrop.open { opacity: 1; visibility: visible; }
+
+#bottom-sheet {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(100%);
+  width: 100%; max-width: 480px;
+  max-height: 88dvh;
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  z-index: 201;
+  display: flex; flex-direction: column;
+  transition: transform .32s cubic-bezier(.32,1,.23,1);
+  box-shadow: 0 -8px 40px rgba(0,0,0,.18);
+  overflow: hidden;
+}
+#bottom-sheet.open { transform: translateX(-50%) translateY(0); }
+
+.sheet-handle {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px 0 4px;
+}
+.sheet-handle-bar {
+  width: 36px; height: 4px; border-radius: 2px;
+  background: var(--border);
+}
+
+.sheet-header {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  padding: 16px 18px 18px;
+  position: relative;
+}
+.sheet-header .sh-label { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 2px; }
+.sheet-header .sh-giornata { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -.3px; }
+.sheet-header .sh-data { font-size: 12px; color: rgba(255,255,255,.65); margin-top: 2px; }
+.sheet-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255,255,255,.18); border: none; color: #fff;
+  font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sheet-note {
+  flex-shrink: 0;
+  margin: 10px 14px 0;
+  background: var(--indigo-lt); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 9px 12px;
+  font-size: 12px; color: var(--txt2); line-height: 1.4;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.sheet-note i { color: var(--indigo); flex-shrink: 0; margin-top: 1px; }
+
+.sheet-pulizia {
+  flex-shrink: 0;
+  margin: 6px 14px 0;
+  background: var(--regia-lt); border: 1.5px solid var(--regia-border);
+  border-radius: 10px; padding: 9px 12px;
+  font-size: 12px; color: var(--txt2); line-height: 1.4;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.sheet-pulizia i { color: var(--regia); flex-shrink: 0; margin-top: 1px; }
+
+.sheet-body {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.sheet-section-label {
+  font-size: 10px; font-weight: 800; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--txt3);
+  margin: 14px 0 8px;
+}
+.sheet-section-label:first-child { margin-top: 4px; }
+
+.sheet-team-groups { display: flex; flex-direction: column; gap: 8px; }
+.sheet-group { }
+.sheet-group-label {
+  font-size: 10px; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--txt3); margin-bottom: 5px;
+}
+.sheet-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.sheet-scaletta { margin-top: 4px; }
+.sheet-brano-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.sheet-brano-row:last-child { border-bottom: none; }
+.sheet-brano-num {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--indigo); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 900; flex-shrink: 0;
+}
+.sheet-brano-info { flex: 1; min-width: 0; }
+.sheet-brano-titolo { font-size: 14px; font-weight: 700; color: var(--txt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-brano-tona { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.sheet-tona-badge {
+  min-width: 32px; height: 32px; padding: 0 8px; border-radius: 8px;
+  background: var(--indigo-lt); color: var(--indigo-dk);
+  font-size: 13px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.sheet-apri-tutti {
+  margin-top: 14px;
+  width: 100%; padding: 15px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: #fff; font-family: inherit; font-size: 14px; font-weight: 800;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 4px 14px rgba(255,0,0,.3);
+  -webkit-tap-highlight-color: transparent; transition: transform .12s;
+}
+.sheet-apri-tutti:active { transform: scale(.98); }
+
+/* card cliccabili */
+.card-featured, .card-mini { cursor: pointer; }
+.card-mini { transition: transform .12s, box-shadow .12s; }
+.card-mini:active { transform: scale(.985); box-shadow: var(--shadow); }
+
+/* ══════════════════════════════════════════
    EMPTY / ERROR / LOADING
 ══════════════════════════════════════════ */
 .empty { padding: 56px 24px; text-align: center; }
@@ -602,6 +735,24 @@ html, body {
       <div id="scaletta-content"></div>
     </div>
   </div>
+</div>
+
+<div id="sheet-backdrop" onclick="closeSheet()"></div>
+<div id="bottom-sheet">
+  <div class="sheet-handle"><div class="sheet-handle-bar"></div></div>
+  <div class="sheet-header">
+    <div class="sh-label">▶ Dettaglio evento</div>
+    <div class="sh-giornata" id="sh-giornata">—</div>
+    <div class="sh-data" id="sh-data"></div>
+    <button class="sheet-close" onclick="closeSheet()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div id="sh-note-wrap" class="sheet-note" style="display:none">
+    <i class="fa-solid fa-circle-info"></i><span id="sh-note"></span>
+  </div>
+  <div id="sh-pulizia-wrap" class="sheet-pulizia" style="display:none">
+    <i class="fa-solid fa-broom"></i><span id="sh-pulizia"></span>
+  </div>
+  <div class="sheet-body" id="sh-body"></div>
 </div>
 
 <div id="tab-bar">
@@ -803,7 +954,7 @@ function renderEventi() {
   html += cardFeatured(servizi[0]);
   if (servizi.length > 1) {
     html += '<div class="section-label" style="margin-top:14px">Prossimamente</div>';
-    servizi.slice(1, 6).forEach(s => { html += cardMini(s); });
+    servizi.slice(1, 6).forEach((s, i) => { html += cardMini(s, i + 1); });
   }
   el.innerHTML = html;
 }
@@ -846,7 +997,7 @@ function cardFeatured(s) {
     </div>`;
 
   return `
-    <div class="card-featured">
+    <div class="card-featured" onclick="openSheet(0)">
       <div class="cf-top">
         <div class="cf-date-pill">
           <div class="num">${d.getDate()}</div>
@@ -870,6 +1021,7 @@ function cardFeatured(s) {
 }
 
 function cardMini(s) {
+  const idx = servizi.indexOf(s);
   const d = new Date(s.data);
   const teamHtml = s.turni.map(t => {
     const me   = isMe(t.persona);
@@ -879,7 +1031,7 @@ function cardMini(s) {
   }).join('');
 
   return `
-    <div class="card-mini">
+    <div class="card-mini" onclick="openSheet(${idx})">
       <div class="mini-date">
         <div class="num">${d.getDate()}</div>
         <div class="mon">${mon(d)}</div>
@@ -1029,6 +1181,120 @@ function apriTutti() {
   if (!s) return;
   s.brani.filter(b=>b.youtube).forEach((b,i) => setTimeout(()=>window.open(b.youtube,'_blank'), i*300));
 }
+
+// ══════════════════════════════════════════════
+// BOTTOM SHEET — dettaglio evento
+// ══════════════════════════════════════════════
+let sheetServizio = null;
+
+function openSheet(idx) {
+  const s = servizi[idx];
+  if (!s) return;
+  sheetServizio = s;
+
+  // Header
+  document.getElementById('sh-giornata').textContent = s.giornata;
+  document.getElementById('sh-data').textContent     = s.dataLabel;
+
+  // Note
+  const nw = document.getElementById('sh-note-wrap');
+  const np = document.getElementById('sh-note');
+  if (s.note) { np.textContent = s.note; nw.style.display = 'flex'; }
+  else nw.style.display = 'none';
+
+  // Pulizia
+  const pw = document.getElementById('sh-pulizia-wrap');
+  const pp = document.getElementById('sh-pulizia');
+  if (s.pulizia) { pp.textContent = 'Pulizia palco: ' + s.pulizia; pw.style.display = 'flex'; }
+  else pw.style.display = 'none';
+
+  // Body: team + scaletta
+  const voci  = s.turni.filter(t => t.group === 'voci');
+  const band  = s.turni.filter(t => t.group === 'band');
+  const regia = s.turni.filter(t => t.group === 'regia');
+
+  const teamHtml = `
+    <div class="sheet-section-label">Team</div>
+    <div class="sheet-team-groups">
+      ${groupHtml(voci,  'voci',  'Voci')}
+      ${groupHtml(band,  'band',  'Band')}
+      ${groupHtml(regia, 'regia', 'Regia & Media')}
+    </div>`;
+
+  let scalettaHtml = '';
+  if (s.brani && s.brani.length) {
+    const hasYT = s.brani.some(b => b.youtube);
+    scalettaHtml = `
+      <div class="sheet-section-label">Scaletta</div>
+      <div class="sheet-scaletta">
+        ${s.brani.map((b, i) => `
+          <div class="sheet-brano-row">
+            <div class="sheet-brano-num">${i+1}</div>
+            <div class="sheet-brano-info">
+              <div class="sheet-brano-titolo">${esc(b.titolo)}</div>
+              <div class="sheet-brano-tona">Tonalità <strong style="color:var(--indigo)">${esc(b.tonalita||'—')}</strong></div>
+            </div>
+            <div class="sheet-tona-badge">${esc(b.tonalita||'?')}</div>
+            <a class="yt-big${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
+              <i class="fa-brands fa-youtube"></i>
+            </a>
+          </div>`).join('')}
+      </div>
+      ${hasYT ? `<button class="sheet-apri-tutti" onclick="apriTuttiSheet()">
+        <i class="fa-brands fa-youtube"></i> Apri tutti su YouTube
+      </button>` : ''}`;
+  } else {
+    scalettaHtml = `<div class="sheet-section-label" style="color:var(--txt3);margin-top:14px">Nessuna scaletta inserita</div>`;
+  }
+
+  document.getElementById('sh-body').innerHTML = teamHtml + scalettaHtml;
+
+  // Apri
+  document.getElementById('sheet-backdrop').classList.add('open');
+  document.getElementById('bottom-sheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function groupHtml(lista, grp, label) {
+  if (!lista.length) return '';
+  return `<div class="sheet-group">
+    <div class="sheet-group-label">${label}</div>
+    <div class="sheet-chips">
+      ${lista.map(t => {
+        const me   = isMe(t.persona);
+        const icon = ROLE_ICONS[t.ruolo] || '';
+        return `<span class="chip ${me ? 'chip-flat-me' : 'chip-flat-'+grp}">
+          ${icon} ${esc(fmt(t.persona))}
+          <span class="role-tag">${esc(t.ruolo)}</span>
+        </span>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function closeSheet() {
+  document.getElementById('sheet-backdrop').classList.remove('open');
+  document.getElementById('bottom-sheet').classList.remove('open');
+  document.body.style.overflow = '';
+  sheetServizio = null;
+}
+
+function apriTuttiSheet() {
+  if (!sheetServizio) return;
+  sheetServizio.brani.filter(b => b.youtube).forEach((b, i) =>
+    setTimeout(() => window.open(b.youtube, '_blank'), i * 300)
+  );
+}
+
+// Swipe-down per chiudere il bottom sheet
+(function() {
+  let startY = 0;
+  const sheet = document.getElementById('bottom-sheet');
+  sheet.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, { passive: true });
+  sheet.addEventListener('touchend', e => {
+    if (e.changedTouches[0].clientY - startY > 80) closeSheet();
+  }, { passive: true });
+})();
 </script>
 </body>
 </html>
