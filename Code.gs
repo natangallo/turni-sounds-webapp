@@ -90,11 +90,28 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
+  // ?action=getPersone → lista nomi per il dropdown (chiamata da fetch() nel client)
+  if (params.action === 'getPersone') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getPersone()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // ?action=getServizi → dati completi per il client (chiamata da fetch() nel client)
+  if (params.action === 'getServizi') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getServiziProssimi()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
   // ?refresh=1 → invalida la cache prima di servire la pagina
   if (params.refresh === '1') {
     CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
   }
+
+  // Inietta l'URL del deployment nell'HTML template così il client può fare fetch()
   const html = HtmlService.createTemplateFromFile('index');
+  html.appUrl = ScriptApp.getService().getUrl();
   return html.evaluate()
     .setTitle('Turni Sounds')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
@@ -150,16 +167,28 @@ function debugBrani() {
 // ============================================================
 
 /**
+ * Ping rapido per testare che google.script.run funzioni.
+ */
+function ping() { return 'pong'; }
+
+/**
  * Restituisce tutti i servizi futuri con turni e brani.
- * Usa CacheService (TTL 5 min) per evitare cold read ad ogni apertura.
- * @returns {Array} lista servizi [{data, dataLabel, giornata, turni, brani, note, pulizia}]
+ * Legge solo i tab dei mesi rilevanti (mese corrente + 2 mesi futuri)
+ * per evitare letture lente su fogli storici.
+ * Usa CacheService (TTL 5 min).
  */
 function getServiziProssimi() {
   const cache  = CacheService.getScriptCache();
   const cached = cache.get('servizi_json');
   if (cached) return JSON.parse(cached);
+
   const oggi = new Date();
   oggi.setHours(0, 0, 0, 0);
+
+  // Finestra temporale: da oggi a 90 giorni in avanti
+  const limite = new Date(oggi);
+  limite.setDate(limite.getDate() + 90);
+
   const braniDB   = getBraniDB();
   const risultati = [];
 
@@ -170,10 +199,19 @@ function getServiziProssimi() {
     const nomeMese = foglio.getName().trim().toUpperCase();
     if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
 
+    // Salta i tab che sicuramente non contengono dati futuri
+    // (euristica: se il nome contiene un anno passato, skip)
+    const annoMatch = nomeMese.match(/\b(20\d{2})\b/);
+    if (annoMatch && parseInt(annoMatch[1]) < oggi.getFullYear()) return;
+
     try {
       // Anno da cella C1 (fallback = anno corrente)
       const header = foglio.getRange(1, 1, 1, 3).getValues()[0];
       const anno   = parseInt(header[2]) || new Date().getFullYear();
+
+      // Se il tab appartiene a un anno passato, skip
+      if (anno < oggi.getFullYear()) return;
+
       const meseIndex = getMeseIndex(nomeMese);
 
       // Rileva colonne dalla riga 4
