@@ -872,6 +872,7 @@ html, body {
 .home-welcome-icon { font-size: 52px; margin-bottom: 20px; }
 .home-welcome-title { font-size: 22px; font-weight: 800; color: var(--txt); margin-bottom: 10px; }
 .home-welcome-sub { font-size: 14px; color: var(--txt3); line-height: 1.6; max-width: 240px; }
+.home-welcome-hint { font-size: 12px; color: var(--txt3); line-height: 1.5; max-width: 260px; margin-top: 16px; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-xs); }
 .home-no-turni {
   display: flex; flex-direction: column; align-items: center;
   padding: 48px 24px; text-align: center; color: var(--txt3); gap: 12px; font-size: 15px;
@@ -1105,6 +1106,7 @@ function renderHome() {
       <div class="home-welcome-icon">🎵</div>
       <div class="home-welcome-title">Benvenuto!</div>
       <p class="home-welcome-sub">Seleziona il tuo nome in alto per vedere la tua dashboard personale</p>
+      <p class="home-welcome-hint">Non trovi il tuo nome? Significa che non hai turni programmati nei prossimi 3 mesi.</p>
     </div>`;
     return;
   }

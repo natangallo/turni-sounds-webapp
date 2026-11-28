@@ -104,19 +104,11 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // ?refresh=1 → invalida la cache prima di servire la pagina
-  if (params.refresh === '1') {
-    CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
-  }
-
-  // Inietta i dati direttamente nell'HTML — nessun OAuth client-side
-  const html = HtmlService.createTemplateFromFile('index');
-  html.serviziJson = JSON.stringify(getServiziProssimi());
-  html.personeJson = JSON.stringify(getPersone());
-  return html.evaluate()
-    .setTitle('Turni Sounds')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  // Nessun action → redirect a GitHub Pages (preserva il TinyURL)
+  return HtmlService.createHtmlOutput(
+    '<meta http-equiv="refresh" content="0;url=https://natangallo.github.io/turni-sounds-webapp/">' +
+    '<p style="font-family:sans-serif;color:#666;padding:20px">Reindirizzamento in corso…</p>'
+  ).setTitle('Turni Sounds');
 }
 
 function include(filename) {
