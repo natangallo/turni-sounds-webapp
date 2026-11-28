@@ -3,3 +3,7 @@ README.md
 .github/
 .gitignore
 .claspignore
+docs/
+*.png
+*.json
+!appsscript.json
