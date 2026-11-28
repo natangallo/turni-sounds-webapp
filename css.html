@@ -183,6 +183,20 @@ html, body {
 }
 #theme-btn:active { background: var(--bg2); border-color: var(--border-dark); }
 
+/* whatsapp share button (header) */
+#wa-share-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-xs);
+  background: #25D366;
+  border: none;
+  color: #ffffff;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity .15s, transform .12s;
+}
+#wa-share-btn:active { opacity: .85; transform: scale(.93); }
+
 /* persona select */
 #persona-wrap { position: relative; flex-shrink: 0; }
 #persona-select {
@@ -569,6 +583,17 @@ html, body {
   font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* WhatsApp share button nel bottom sheet */
+.sheet-wa-btn {
+  position: absolute; top: 14px; right: 52px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: #25D366; border: none; color: #fff;
+  font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity .12s, transform .12s;
+}
+.sheet-wa-btn:active { opacity: .85; transform: scale(.93); }
 
 .sheet-note {
   flex-shrink: 0;

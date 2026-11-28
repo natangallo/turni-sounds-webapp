@@ -70,6 +70,10 @@ function doGet(e) {
       .createTextOutput(JSON.stringify(debugBrani(), null, 2))
       .setMimeType(ContentService.MimeType.JSON);
   }
+  // ?refresh=1 → invalida la cache prima di servire la pagina
+  if (e && e.parameter && e.parameter.refresh === '1') {
+    CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
+  }
   const html = HtmlService.createTemplateFromFile('index');
   return html.evaluate()
     .setTitle('Turni Sounds')
@@ -127,9 +131,13 @@ function debugBrani() {
 
 /**
  * Restituisce tutti i servizi futuri con turni e brani.
+ * Usa CacheService (TTL 5 min) per evitare cold read ad ogni apertura.
  * @returns {Array} lista servizi [{data, dataLabel, giornata, turni, brani, note, pulizia}]
  */
 function getServiziProssimi() {
+  const cache  = CacheService.getScriptCache();
+  const cached = cache.get('servizi_json');
+  if (cached) return JSON.parse(cached);
   const oggi = new Date();
   oggi.setHours(0, 0, 0, 0);
   const braniDB   = getBraniDB();
@@ -203,13 +211,26 @@ function getServiziProssimi() {
   });
 
   risultati.sort((a, b) => a.data - b.data);
+
+  // Salva in cache per 5 minuti (300 secondi) — massimo 100KB per voce
+  try {
+    cache.put('servizi_json', JSON.stringify(risultati), 300);
+  } catch(e) {
+    // Dati troppo grandi per la cache: ignora silenziosamente
+  }
+
   return risultati;
 }
 
 /**
  * Lista univoca di persone nei prossimi 3 mesi (per il selettore nome).
+ * Usa CacheService (TTL 5 min).
  */
 function getPersone() {
+  const cache  = CacheService.getScriptCache();
+  const cached = cache.get('persone_json');
+  if (cached) return JSON.parse(cached);
+
   const persone = new Set();
   const oggi    = new Date(); oggi.setHours(0,0,0,0);
   const limite  = new Date(oggi); limite.setMonth(limite.getMonth() + 3);
@@ -237,7 +258,9 @@ function getPersone() {
     } catch(e) {}
   });
 
-  return Array.from(persone).sort();
+  const risultato = Array.from(persone).sort();
+  try { cache.put('persone_json', JSON.stringify(risultato), 300); } catch(e) {}
+  return risultato;
 }
 
 // ============================================================

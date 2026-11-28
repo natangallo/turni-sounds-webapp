@@ -28,6 +28,9 @@
     <button id="theme-btn" onclick="toggleTheme()" title="Cambia tema">
       <i id="theme-icon" class="fa-solid fa-circle-half-stroke"></i>
     </button>
+    <button id="wa-share-btn" onclick="condividiWhatsApp()" title="Condividi su WhatsApp">
+      <i class="fa-brands fa-whatsapp"></i>
+    </button>
     <div id="persona-wrap">
       <select id="persona-select"><option value="">Tutti</option></select>
     </div>
@@ -57,6 +60,7 @@
     <div class="sh-giornata" id="sh-giornata">—</div>
     <div class="sh-data" id="sh-data"></div>
     <button class="sheet-close" onclick="closeSheet()"><i class="fa-solid fa-xmark"></i></button>
+    <button class="sheet-wa-btn" onclick="condividiWhatsApp(sheetServizio)" title="Condividi su WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
   </div>
   <div id="sh-note-wrap" class="sheet-note" style="display:none">
     <i class="fa-solid fa-circle-info"></i><span id="sh-note"></span>
@@ -478,7 +482,10 @@ function switchTab(el) {
 function isMe(nome) {
   return personaFilt && nome && nome.toUpperCase() === personaFilt.toUpperCase();
 }
-function fmt(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ''; }
+function fmt(s) {
+  // Capitalizza ogni parola — gestisce nomi composti (es. "MARCO ROSSI" → "Marco Rossi")
+  return s ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : '';
+}
 function esc(s) {
   return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -611,6 +618,47 @@ function apriTuttiSheet() {
   if (!sheetServizio) return;
   const url = getScalettaYouTubeUrl(sheetServizio.brani);
   if (url) window.open(url, '_blank');
+}
+
+// ══════════════════════════════════════════════
+// WHATSAPP SHARE — genera messaggio formattato
+// ══════════════════════════════════════════════
+function condividiWhatsApp(servizioOverride) {
+  const s = servizioOverride || (sheetServizio) || (servizi && servizi[0]);
+  if (!s) return;
+
+  const GRUPPO_LABEL = { voci: '🎤 Voci', band: '🎸 Band', regia: '🎬 Regia & Media' };
+
+  // Header evento
+  let msg = `🎵 *Turni Sounds*\n\n`;
+  msg += `📅 *${esc(s.giornata)} — ${esc(s.dataLabel)}*\n\n`;
+
+  // Team raggruppato
+  const gruppi = { voci: [], band: [], regia: [] };
+  (s.turni || []).forEach(t => { if (gruppi[t.group]) gruppi[t.group].push(fmt(t.persona)); });
+  ['voci', 'band', 'regia'].forEach(g => {
+    if (gruppi[g].length) msg += `${GRUPPO_LABEL[g]}: ${gruppi[g].join(', ')}\n`;
+  });
+
+  // Note e pulizia
+  if (s.note)    msg += `\n📌 _${s.note}_\n`;
+  if (s.pulizia) msg += `🧹 Pulizia palco: ${s.pulizia}\n`;
+
+  // Scaletta
+  if (s.brani && s.brani.length) {
+    msg += `\n🎶 *Scaletta:*\n`;
+    s.brani.forEach((b, i) => {
+      const tona = b.tonalita ? ` - ${b.tonalita}` : '';
+      msg += `${i + 1}. ${b.titolo}${tona}\n`;
+    });
+  }
+
+  // Link e invito
+  msg += `\n🔗 https://tinyurl.com/soundstorino`;
+  msg += `\n\n_Confermate con 👍_`;
+
+  const encoded = encodeURIComponent(msg);
+  window.open(`https://wa.me/?text=${encoded}`, '_blank');
 }
 
 // Swipe-down per chiudere il bottom sheet
