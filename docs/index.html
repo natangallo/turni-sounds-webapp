@@ -4,7 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Turni Sounds">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Turni del worship team di Sounds Torino">
 <title>Turni Sounds</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -1742,6 +1748,14 @@ function condividiWhatsApp(servizioOverride) {
     if (e.changedTouches[0].clientY - startY > 80) closeSheet();
   }, { passive: true });
 })();
+
+// PWA — Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/turni-sounds-webapp/sw.js')
+      .catch(() => {}); // silenzioso se offline o non supportato
+  });
+}
 </script>
 </body>
 </html>
