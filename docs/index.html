@@ -9,7 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<style>/* ══════════════════════════════════════════
+<style>
+
+/* ══════════════════════════════════════════
    DESIGN TOKENS — SABAOTH TORINO (LIGHT)
 ══════════════════════════════════════════ */
 :root {
@@ -874,10 +876,10 @@ html, body {
   display: flex; flex-direction: column; align-items: center;
   padding: 48px 24px; text-align: center; color: var(--txt3); gap: 12px; font-size: 15px;
 }
-.home-no-turni i { font-size: 32px; }</style>
-<script>
-const GAS_API = "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec";
-</script>
+.home-no-turni i { font-size: 32px; }
+
+</style>
+
 </head>
 <body>
 
@@ -1208,38 +1210,31 @@ function renderHome() {
 // ══════════════════════════════════════════════
 // BOOT
 // ══════════════════════════════════════════════
+const GAS_API = "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec";
+
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme();
   checkTimeBasedTheme();
-  setInterval(checkTimeBasedTheme, 60000); // rivaluta ogni minuto
+  setInterval(checkTimeBasedTheme, 60000);
 
-  // Safety timeout: se dopo 8s loading non è sparito (dati mancanti), mostra errore
-  setTimeout(() => {
-    const l = document.getElementById('loading');
-    if (l && !l.classList.contains('gone')) {
-      l.classList.add('gone');
-      document.getElementById('eventi-content').innerHTML =
-        `<div class="error-box">
-           <i class="fa-solid fa-triangle-exclamation"></i>
-           Dati non disponibili.<br>
-           <small>Riprova tra qualche secondo.</small>
-           <br><button class="retry-btn" onclick="location.reload()">Riprova</button>
-         </div>`;
-    }
-  }, 8000);
+  const tServizi = setTimeout(() => onErrore({message: 'Timeout — riprova tra qualche secondo'}), 12000);
 
-  // Carica dati dal GAS REST endpoint pubblico (no OAuth, no iframe)
   Promise.all([
     fetch(GAS_API + '?action=getServizi').then(r => r.json()),
-    fetch(GAS_API + '?action=getPersone').then(r => r.json())
-  ])
-  .then(([dati, persone]) => { onDati(dati); onPersone(persone); })
-  .catch(err => onErrore(err));
+    fetch(GAS_API + '?action=getPersone').then(r => r.json()).catch(() => [])
+  ]).then(([dati, persone]) => {
+    clearTimeout(tServizi);
+    onPersone(persone);
+    onDati(dati);
+  }).catch(err => {
+    clearTimeout(tServizi);
+    onErrore(err);
+  });
 });
 
 function onDati(data) {
   servizi = data || [];
-  try { renderAll(); } catch(e) { console.error('renderAll error:', e); }
+  renderAll();
   document.getElementById('loading').classList.add('gone');
   document.getElementById('last-update').textContent =
     'Aggiornato ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
