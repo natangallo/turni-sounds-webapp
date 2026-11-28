@@ -104,6 +104,20 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
+  // ?action=getStorico&persona=NOME → storico servizi passati per persona
+  if (params.action === 'getStorico' && params.persona) {
+    return ContentService
+      .createTextOutput(JSON.stringify(getStorico(params.persona)))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // ?action=getRepertorio → repertorio completo dal tab DATABASE BRANI
+  if (params.action === 'getRepertorio') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getRepertorio()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
   // Nessun action → redirect a GitHub Pages (preserva il TinyURL)
   return HtmlService.createHtmlOutput(
     '<meta http-equiv="refresh" content="0;url=https://natangallo.github.io/turni-sounds-webapp/">' +
@@ -271,6 +285,114 @@ function getServiziProssimi() {
   }
 
   return risultati;
+}
+
+/**
+ * Storico servizi passati per una persona specifica.
+ * - Legge i tab mensili (anno corrente e precedente)
+ * - Filtra: solo servizi con dataServizio < oggi
+ * - Filtra: solo servizi dove persona appare nei turni
+ * - Ultimi 90 giorni, max 10 risultati, dal più recente
+ * - Ogni elemento: { data, dataLabel, giornata, ruolo, group, brani[] }
+ * - CacheService con chiave dinamica TTL 300s
+ */
+function getStorico(persona) {
+  if (!persona) return [];
+  const personaNorm = normalizza(persona);
+  const cacheKey    = 'storico_' + personaNorm;
+  const cache       = CacheService.getScriptCache();
+  const cached      = cache.get(cacheKey);
+  if (cached) return JSON.parse(cached);
+
+  const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+  const limite = new Date(oggi); limite.setDate(limite.getDate() - 90);
+
+  const braniDB   = getBraniDB();
+  const risultati = [];
+  const ss        = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const annoCorr  = oggi.getFullYear();
+
+  ss.getSheets().forEach(foglio => {
+    const nomeMese = foglio.getName().trim().toUpperCase();
+    if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
+
+    // Leggi anno del tab: solo anno corrente e precedente per lo storico
+    const annoMatch = nomeMese.match(/\b(20\d{2})\b/);
+    let anno;
+    if (annoMatch) {
+      anno = parseInt(annoMatch[1]);
+    } else {
+      try {
+        const header = foglio.getRange(1, 1, 1, 3).getValues()[0];
+        anno = parseInt(header[2]) || annoCorr;
+      } catch(e) { anno = annoCorr; }
+    }
+    // Salta anni troppo vecchi o futuri
+    if (anno < annoCorr - 1 || anno > annoCorr) return;
+
+    try {
+      const meseIndex = getMeseIndex(nomeMese);
+      const cols = rilevaColonne(foglio);
+      const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
+
+      dati.forEach(riga => {
+        const giornata = (riga[0] || '').toString().trim();
+        const giorno   = parseInt(riga[1]);
+        if (!giornata || !giorno || isNaN(giorno)) return;
+
+        const dataServizio = new Date(anno, meseIndex, giorno);
+        dataServizio.setHours(0, 0, 0, 0);
+
+        // Solo passati e negli ultimi 90 giorni
+        if (dataServizio >= oggi) return;
+        if (dataServizio < limite) return;
+
+        // Cerca persona nei turni
+        let ruoloTrovato = null;
+        let groupTrovato = null;
+        for (const r of cols.ruoliCols) {
+          const p = (riga[r.col] || '').trim();
+          if (normalizza(p) === personaNorm) {
+            ruoloTrovato = r.label;
+            groupTrovato = r.group;
+            break;
+          }
+        }
+        if (!ruoloTrovato) return;
+
+        // Lista brani
+        const brani = [];
+        cols.braniCols.forEach(b => {
+          const branoRaw = (riga[b] || '').trim();
+          if (!branoRaw) return;
+          const dbEntry = lookupBrano(braniDB, branoRaw);
+          brani.push({
+            titolo:   dbEntry ? dbEntry.titolo   : branoRaw.split(' - ')[0],
+            tonalita: dbEntry ? dbEntry.tonalita : (branoRaw.split(' - ')[1] || ''),
+            youtube:  dbEntry ? dbEntry.youtube  : ''
+          });
+        });
+
+        risultati.push({
+          data:      dataServizio.getTime(),
+          dataLabel: formatData(dataServizio),
+          giornata:  capitalizza(giornata),
+          ruolo:     ruoloTrovato,
+          group:     groupTrovato,
+          brani
+        });
+      });
+    } catch (err) {
+      Logger.log('getStorico errore foglio ' + foglio.getName() + ': ' + err.message);
+    }
+  });
+
+  // Dal più recente, max 10
+  risultati.sort((a, b) => b.data - a.data);
+  const out = risultati.slice(0, 10);
+
+  try { cache.put(cacheKey, JSON.stringify(out), 300); } catch(e) {}
+  return out;
 }
 
 /**
@@ -452,6 +574,39 @@ function getContatti() {
     Logger.log('Errore getContatti: ' + e.message);
     return [];
   }
+}
+
+/**
+ * Restituisce il repertorio completo dal tab DATABASE BRANI.
+ * Formato: [{titolo, tonalita, youtube}]
+ * Ordinato per titolo alfabetico.
+ * Usa CacheService TTL 600s (il repertorio cambia raramente).
+ */
+function getRepertorio() {
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get('repertorio_json');
+  if (cached) return JSON.parse(cached);
+
+  const risultati = [];
+  try {
+    const foglio = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('DATABASE BRANI');
+    if (!foglio) return risultati;
+    const lastRow = foglio.getLastRow();
+    if (lastRow < 2) return risultati;
+    const dati = foglio.getRange(2, 1, lastRow - 1, 3).getValues();
+    dati.forEach(riga => {
+      const titolo   = (riga[0] || '').trim();
+      const tonalita = (riga[1] || '').trim();
+      const youtube  = (riga[2] || '').trim();
+      if (!titolo) return;
+      risultati.push({ titolo, tonalita, youtube });
+    });
+  } catch(e) {
+    Logger.log('Errore getRepertorio: ' + e.message);
+  }
+  risultati.sort((a, b) => a.titolo.localeCompare(b.titolo, 'it'));
+  try { cache.put('repertorio_json', JSON.stringify(risultati), 600); } catch(e) {}
+  return risultati;
 }
 
 // ============================================================
