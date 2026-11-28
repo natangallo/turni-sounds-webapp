@@ -759,4 +759,112 @@ html, body {
   border-radius: 0; background: var(--txt);
 }
 
+/* ══════════════════════════════════════════
+   HOME / DASHBOARD PERSONALE
+══════════════════════════════════════════ */
+.home-greeting {
+  display: flex; align-items: center; gap: 14px;
+  padding: 20px 16px 16px;
+}
+.avatar-initials {
+  border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-weight: 700; color: #fff;
+  flex-shrink: 0; letter-spacing: .5px;
+}
+.avatar-img { flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+.home-ciao { font-size: 20px; font-weight: 800; color: var(--txt); }
+.home-sub  { font-size: 13px; color: var(--txt3); margin-top: 2px; }
+.home-greeting-text { flex: 1; }
+
+.home-prossimo-card {
+  margin: 0 12px 16px; padding: 18px 16px 14px;
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s, box-shadow .12s;
+}
+.home-prossimo-card:active { transform: scale(.985); box-shadow: var(--shadow-lg); }
+
+.home-card-top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+.home-card-datepill {
+  min-width: 48px; padding: 10px 12px;
+  background: var(--indigo); color: var(--brand-white);
+  border-radius: var(--radius-sm); text-align: center; flex-shrink: 0;
+}
+.home-card-datepill .num { font-size: 24px; font-weight: 900; line-height: 1; }
+.home-card-datepill .mon { font-size: 11px; font-weight: 700; opacity: .75; margin-top: 2px; text-transform: uppercase; letter-spacing: .06em; }
+.home-card-countdown { font-size: 10px; font-weight: 800; color: var(--voci); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+.home-card-giornata  { font-size: 17px; font-weight: 900; color: var(--txt); text-transform: uppercase; letter-spacing: -.2px; line-height: 1.1; }
+.home-card-info { flex: 1; min-width: 0; }
+
+.home-section-label {
+  font-size: 10px; font-weight: 800; color: var(--txt3);
+  text-transform: uppercase; letter-spacing: .7px; padding: 0 2px;
+}
+.home-team-row  { margin: 14px 0 0; }
+.home-avatars-wrap { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.home-avatar-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.home-avatar-name { font-size: 10px; font-weight: 600; color: var(--txt3); max-width: 42px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.home-brani-list { margin-top: 16px; }
+.home-brano-row  { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.home-brano-row:last-child { border-bottom: none; }
+.home-brano-idx  { width: 22px; font-size: 12px; font-weight: 800; color: var(--txt3); text-align: center; flex-shrink: 0; }
+.home-brano-info { flex: 1; min-width: 0; }
+.home-brano-titolo { font-size: 13.5px; font-weight: 700; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.2px; }
+.home-brano-tona   { font-size: 11.5px; color: var(--txt3); margin-top: 1px; font-weight: 600; }
+.home-yt-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-xs);
+  background: #ff0000; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; text-decoration: none; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent; transition: opacity .12s;
+}
+.home-yt-btn:active { opacity: .8; }
+.home-yt-btn.disabled { background: var(--bg2); pointer-events: none; color: var(--txt3); }
+
+.home-stats-bar {
+  display: flex; gap: 10px; margin: 0 12px 16px;
+}
+.home-stat {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 16px 12px; text-align: center;
+  box-shadow: var(--shadow);
+}
+.home-stat-val { font-size: 28px; font-weight: 900; color: var(--txt); line-height: 1; }
+.home-stat-lbl { font-size: 11px; color: var(--txt3); margin-top: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+
+.home-mini-list { margin: 0 12px 20px; }
+.home-mini-row  {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.home-mini-row:last-child { border-bottom: none; }
+.home-mini-datepill {
+  min-width: 38px; padding: 5px 7px;
+  background: var(--indigo-lt); border-radius: var(--radius-xs);
+  text-align: center; flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.home-mini-datepill .num { font-size: 15px; font-weight: 900; color: var(--txt); line-height: 1; }
+.home-mini-datepill .mon { font-size: 9px; font-weight: 700; color: var(--txt3); text-transform: uppercase; letter-spacing: .04em; }
+.home-mini-info { flex: 1; min-width: 0; }
+.home-mini-giornata { font-size: 14px; font-weight: 800; color: var(--txt); text-transform: uppercase; letter-spacing: -.1px; }
+.home-mini-arrow { color: var(--txt3); font-size: 12px; }
+
+.home-welcome {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 72px 24px; text-align: center;
+}
+.home-welcome-icon { font-size: 52px; margin-bottom: 20px; }
+.home-welcome-title { font-size: 22px; font-weight: 800; color: var(--txt); margin-bottom: 10px; }
+.home-welcome-sub { font-size: 14px; color: var(--txt3); line-height: 1.6; max-width: 240px; }
+.home-no-turni {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 48px 24px; text-align: center; color: var(--txt3); gap: 12px; font-size: 15px;
+}
+.home-no-turni i { font-size: 32px; }
+
 </style>

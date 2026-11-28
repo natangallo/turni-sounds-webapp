@@ -37,13 +37,13 @@
   </div>
 
   <div id="content">
+    <!-- VIEW: HOME / DASHBOARD PERSONALE -->
+    <div class="view" id="view-home">
+      <div id="home-content"></div>
+    </div>
     <!-- VIEW: EVENTI -->
     <div class="view active" id="view-eventi">
       <div id="eventi-content"></div>
-    </div>
-    <!-- VIEW: MIEI TURNI -->
-    <div class="view" id="view-miei">
-      <div id="miei-content"></div>
     </div>
     <!-- VIEW: SCALETTA -->
     <div class="view" id="view-scaletta">
@@ -72,13 +72,13 @@
 </div>
 
 <div id="tab-bar">
+  <button class="tab" data-view="view-home" onclick="switchTab(this)">
+    <i class="fa-solid fa-house"></i>
+    Io
+  </button>
   <button class="tab active" data-view="view-eventi" onclick="switchTab(this)">
     <i class="fa-solid fa-calendar-days"></i>
     Eventi
-  </button>
-  <button class="tab" data-view="view-miei" onclick="switchTab(this)">
-    <i class="fa-solid fa-user-clock"></i>
-    Miei Turni
   </button>
   <button class="tab" data-view="view-scaletta" onclick="switchTab(this)">
     <i class="fa-solid fa-music"></i>
@@ -198,6 +198,145 @@ function checkTimeBasedTheme() {
 let servizi     = [];
 let personaFilt = '';
 
+// Avatar color palette (deterministic from name)
+const AVATAR_COLORS = ['#6366f1','#8b5cf6','#ec4899','#f97316','#14b8a6','#3b82f6','#22c55e','#d97706'];
+
+function avatarHtml(nome, size) {
+  size = size || 40;
+  const parts = (nome||'').trim().split(' ');
+  const initials = parts.slice(0,2).map(w => w[0]||'').join('').toUpperCase();
+  const color = AVATAR_COLORS[nome.charCodeAt(0) % AVATAR_COLORS.length];
+  const url = window._avatars && window._avatars[nome.toUpperCase().trim()];
+  if (url) return `<img class="avatar-img" src="${esc(url)}" width="${size}" height="${size}" onerror="this.style.display='none'" style="border-radius:50%;object-fit:cover;width:${size}px;height:${size}px">`;
+  return `<div class="avatar-initials" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.38)}px;background:${color}">${initials}</div>`;
+}
+
+function calcStats() {
+  const miei = servizi.filter(s => s.turni.some(t => isMe(t.persona)));
+  const ruoliCount = {};
+  miei.forEach(s => {
+    const t = s.turni.find(t => isMe(t.persona));
+    if (t) ruoliCount[t.group] = (ruoliCount[t.group] || 0) + 1;
+  });
+  const topEntry = Object.entries(ruoliCount).sort((a,b) => b[1]-a[1])[0];
+  const labels = {voci:'🎤 Voci', band:'🎸 Band', regia:'🎬 Regia'};
+  return {
+    prossimi: miei.length,
+    strumentoTop: topEntry ? (labels[topEntry[0]] || topEntry[0]) : '—',
+    strumentoCount: topEntry ? topEntry[1] : 0
+  };
+}
+
+// ── VIEW HOME: DASHBOARD PERSONALE ───────────
+function renderHome() {
+  const el = document.getElementById('home-content');
+  if (!personaFilt) {
+    el.innerHTML = `<div class="home-welcome">
+      <div class="home-welcome-icon">🎵</div>
+      <div class="home-welcome-title">Benvenuto!</div>
+      <p class="home-welcome-sub">Seleziona il tuo nome in alto per vedere la tua dashboard personale</p>
+    </div>`;
+    return;
+  }
+  const oggi = new Date(); oggi.setHours(0,0,0,0);
+  const miei = servizi.filter(s => s.turni.some(t => isMe(t.persona)));
+  const prossimo = miei[0];
+  const stats = calcStats();
+  const nome1 = fmt(personaFilt.split(' ')[0]);
+
+  let html = `<div class="home-greeting">
+    ${avatarHtml(personaFilt, 48)}
+    <div class="home-greeting-text">
+      <div class="home-ciao">Ciao ${esc(nome1)} 👋</div>
+      <div class="home-sub">${stats.prossimi} ${stats.prossimi===1?'turno':'turni'} in programma</div>
+    </div>
+  </div>`;
+
+  if (prossimo) {
+    const d = new Date(prossimo.data);
+    const diff = Math.round((prossimo.data - oggi.getTime()) / 86400000);
+    const countLabel = diff===0?'Oggi!':diff===1?'Domani':`tra ${diff} giorni`;
+    const mioT = prossimo.turni.find(t => isMe(t.persona));
+    const icon = mioT ? (ROLE_ICONS[mioT.ruolo]||'') : '';
+    const grp  = mioT?.group || 'band';
+    const compagni = prossimo.turni.filter(t => !isMe(t.persona));
+
+    const braniHtml = prossimo.brani.length ? `
+      <div class="home-brani-list">
+        <div class="home-section-label" style="margin-bottom:8px">🎵 Brani</div>
+        ${prossimo.brani.map((b,i) => `
+          <div class="home-brano-row">
+            <div class="home-brano-idx">${i+1}</div>
+            <div class="home-brano-info">
+              <div class="home-brano-titolo">${esc(b.titolo)}</div>
+              <div class="home-brano-tona">${esc(b.tonalita||'—')}</div>
+            </div>
+            ${b.youtube
+              ? `<a class="home-yt-btn" href="${esc(b.youtube)}" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i></a>`
+              : `<span class="home-yt-btn disabled"><i class="fa-brands fa-youtube"></i></span>`}
+          </div>`).join('')}
+      </div>` : '';
+
+    html += `<div class="home-prossimo-card" onclick="openSheet(${servizi.indexOf(prossimo)})">
+      <div class="home-card-top">
+        <div class="home-card-datepill">
+          <div class="num">${d.getDate()}</div>
+          <div class="mon">${mon(d)}</div>
+        </div>
+        <div class="home-card-info">
+          <div class="home-card-countdown">${countLabel}</div>
+          <div class="home-card-giornata">${esc(prossimo.giornata)}</div>
+          <span class="chip chip-flat-${grp}" style="margin-top:6px">${icon} ${esc(mioT?.ruolo||'')}</span>
+        </div>
+      </div>
+      ${compagni.length ? `
+        <div class="home-team-row">
+          <div class="home-section-label">👥 Con te</div>
+          <div class="home-avatars-wrap">
+            ${compagni.slice(0,6).map(t => `
+              <div class="home-avatar-item">
+                ${avatarHtml(t.persona, 36)}
+                <div class="home-avatar-name">${esc(fmt(t.persona.split(' ')[0]))}</div>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
+      ${braniHtml}
+    </div>`;
+  } else {
+    html += `<div class="home-no-turni"><i class="fa-solid fa-mug-hot"></i><p>Nessun turno in programma 🎉</p></div>`;
+  }
+
+  // Stats bar
+  const stats2 = calcStats();
+  html += `<div class="home-stats-bar">
+    <div class="home-stat"><div class="home-stat-val">${stats2.prossimi}</div><div class="home-stat-lbl">turni in arrivo</div></div>
+    <div class="home-stat"><div class="home-stat-val">${stats2.strumentoCount}</div><div class="home-stat-lbl">${stats2.strumentoTop}</div></div>
+  </div>`;
+
+  // Prossimamente
+  if (miei.length > 1) {
+    html += `<div class="home-section-label" style="padding:16px 16px 8px">📅 Prossimamente</div><div class="home-mini-list">`;
+    miei.slice(1,4).forEach(s => {
+      const d = new Date(s.data);
+      const t = s.turni.find(t => isMe(t.persona));
+      html += `<div class="home-mini-row" onclick="openSheet(${servizi.indexOf(s)})">
+        <div class="home-mini-datepill">
+          <div class="num">${d.getDate()}</div>
+          <div class="mon">${mon(d)}</div>
+        </div>
+        <div class="home-mini-info">
+          <div class="home-mini-giornata">${esc(s.giornata)}</div>
+          <span class="chip chip-flat-${t?.group||'band'}" style="font-size:11px;margin-top:4px">${esc(t?.ruolo||'')}</span>
+        </div>
+        <i class="fa-solid fa-chevron-right home-mini-arrow"></i>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  el.innerHTML = html;
+}
+
 // ══════════════════════════════════════════════
 // BOOT
 // ══════════════════════════════════════════════
@@ -232,11 +371,21 @@ function onPersone(list) {
     o.value = p; o.textContent = fmt(p); sel.appendChild(o);
   });
   const saved = localStorage.getItem('ts_persona');
-  if (saved) { sel.value = saved; personaFilt = saved; renderAll(); }
+  if (saved) {
+    sel.value = saved; personaFilt = saved; renderAll();
+    // Se c'è un nome salvato, porta su Home direttamente
+    const homeTab = document.querySelector('[data-view="view-home"]');
+    if (homeTab && saved !== '') switchTab(homeTab);
+  }
   sel.addEventListener('change', () => {
     personaFilt = sel.value;
     localStorage.setItem('ts_persona', personaFilt);
     renderAll();
+    // Quando l'utente sceglie se stesso, porta su Home
+    if (personaFilt) {
+      const homeTab = document.querySelector('[data-view="view-home"]');
+      if (homeTab) switchTab(homeTab);
+    }
   });
 }
 
@@ -254,8 +403,8 @@ function onErrore(err) {
 // RENDER
 // ══════════════════════════════════════════════
 function renderAll() {
+  renderHome();
   renderEventi();
-  renderMieiTurni();
   renderScaletta();
 }
 
