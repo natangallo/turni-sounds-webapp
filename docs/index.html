@@ -1211,24 +1211,56 @@ function renderHome() {
 // BOOT
 // ══════════════════════════════════════════════
 const GAS_API = "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec";
+const CACHE_KEY_SERVIZI  = 'ts_cache_servizi';
+const CACHE_KEY_PERSONE  = 'ts_cache_persone';
+const CACHE_MAX_AGE_MS   = 60 * 60 * 1000; // 1 ora
+
+function cacheLoad(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const { ts, data } = JSON.parse(raw);
+    if (Date.now() - ts > CACHE_MAX_AGE_MS) return null;
+    return data;
+  } catch(e) { return null; }
+}
+function cacheSave(key, data) {
+  try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data })); } catch(e) {}
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme();
   checkTimeBasedTheme();
   setInterval(checkTimeBasedTheme, 60000);
 
-  const tServizi = setTimeout(() => onErrore({message: 'Timeout — riprova tra qualche secondo'}), 12000);
+  // ── STALE-WHILE-REVALIDATE ──────────────────────────────
+  // Mostra subito i dati cached (0ms), poi aggiorna in background
+  const cachedServizi = cacheLoad(CACHE_KEY_SERVIZI);
+  const cachedPersone = cacheLoad(CACHE_KEY_PERSONE);
+
+  if (cachedServizi && cachedPersone) {
+    onPersone(cachedPersone, true); // true = skipSave (già in cache)
+    onDati(cachedServizi, true);
+  }
+
+  // Fetch fresco — aggiorna sempre in background
+  const tServizi = !cachedServizi
+    ? setTimeout(() => onErrore({message: 'Timeout — riprova tra qualche secondo'}), 12000)
+    : null;
 
   Promise.all([
     fetch(GAS_API + '?action=getServizi').then(r => r.json()),
-    fetch(GAS_API + '?action=getPersone').then(r => r.json()).catch(() => [])
+    fetch(GAS_API + '?action=getPersone').then(r => r.json()).catch(() => cachedPersone || [])
   ]).then(([dati, persone]) => {
-    clearTimeout(tServizi);
+    if (tServizi) clearTimeout(tServizi);
+    cacheSave(CACHE_KEY_SERVIZI, dati);
+    cacheSave(CACHE_KEY_PERSONE, persone);
     onPersone(persone);
     onDati(dati);
   }).catch(err => {
-    clearTimeout(tServizi);
-    onErrore(err);
+    if (tServizi) clearTimeout(tServizi);
+    if (!cachedServizi) onErrore(err);
+    // Se c'è cache, l'errore è silenzioso — l'utente vede già i dati
   });
 });
 
@@ -1240,29 +1272,42 @@ function onDati(data) {
     'Aggiornato ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
 }
 
-function onPersone(list) {
+function onPersone(list, fromCache) {
   const sel = document.getElementById('persona-select');
+  // Se update live (non cache), svuota e riempie da capo per evitare duplicati
+  if (!fromCache) {
+    // rimuovi tutte le option tranne la prima ("Tutti")
+    while (sel.options.length > 1) sel.remove(1);
+  }
   (list||[]).forEach(p => {
-    const o = document.createElement('option');
-    o.value = p; o.textContent = fmt(p); sel.appendChild(o);
+    // evita duplicati nel caso cache + live
+    if (!Array.from(sel.options).some(o => o.value === p)) {
+      const o = document.createElement('option');
+      o.value = p; o.textContent = fmt(p); sel.appendChild(o);
+    }
   });
   const saved = localStorage.getItem('ts_persona');
-  if (saved) {
+  if (saved && !fromCache) {
     sel.value = saved; personaFilt = saved; renderAll();
-    // Se c'è un nome salvato, porta su Home direttamente
+    const homeTab = document.querySelector('[data-view="view-home"]');
+    if (homeTab && saved !== '') switchTab(homeTab);
+  } else if (saved && fromCache) {
+    sel.value = saved; personaFilt = saved;
     const homeTab = document.querySelector('[data-view="view-home"]');
     if (homeTab && saved !== '') switchTab(homeTab);
   }
-  sel.addEventListener('change', () => {
-    personaFilt = sel.value;
-    localStorage.setItem('ts_persona', personaFilt);
-    renderAll();
-    // Quando l'utente sceglie se stesso, porta su Home
-    if (personaFilt) {
-      const homeTab = document.querySelector('[data-view="view-home"]');
-      if (homeTab) switchTab(homeTab);
-    }
-  });
+  // Listener aggiunto una volta sola
+  if (!fromCache) {
+    sel.addEventListener('change', () => {
+      personaFilt = sel.value;
+      localStorage.setItem('ts_persona', personaFilt);
+      renderAll();
+      if (personaFilt) {
+        const homeTab = document.querySelector('[data-view="view-home"]');
+        if (homeTab) switchTab(homeTab);
+      }
+    });
+  }
 }
 
 function onErrore(err) {
