@@ -503,12 +503,18 @@ function onEditNotify(e) {
       tipo:   'edit'
     };
 
-    UrlFetchApp.fetch(N8N_ONEDIT_WEBHOOK, {
-      method:      'post',
-      contentType: 'application/json',
-      payload:     JSON.stringify(payload),
-      muteHttpExceptions: true
-    });
+    // ⚠️ UrlFetchApp.fetch() commentato temporaneamente:
+    // richiederebbe re-autorizzazione OAuth che blocca la webapp.
+    // Riabilitare solo dopo aver fatto re-auth dall'editor Apps Script
+    // e aver installato il trigger installable.
+    //
+    // UrlFetchApp.fetch(N8N_ONEDIT_WEBHOOK, {
+    //   method:      'post',
+    //   contentType: 'application/json',
+    //   payload:     JSON.stringify(payload),
+    //   muteHttpExceptions: true
+    // });
+    Logger.log('onEditNotify: modifica su ' + nomeFoglio + ' riga ' + riga + ' (' + dataLabel + ') — webhook disabilitato temporaneamente');
 
     // Invalida cache per forzare reload dati aggiornati
     CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
