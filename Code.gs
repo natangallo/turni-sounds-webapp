@@ -63,15 +63,35 @@ function rilevaColonne(foglio) {
 // ============================================================
 // ENTRY POINT WEB APP
 // ============================================================
+// URL del webhook n8n per notifiche onEdit
+const N8N_ONEDIT_WEBHOOK = 'https://n8n.resetonline.eu/webhook/turni-sounds-onedit';
+
 function doGet(e) {
+  const params = (e && e.parameter) ? e.parameter : {};
+
   // ?debug=1 → risponde con JSON diagnostico
-  if (e && e.parameter && e.parameter.debug === '1') {
+  if (params.debug === '1') {
     return ContentService
       .createTextOutput(JSON.stringify(debugBrani(), null, 2))
       .setMimeType(ContentService.MimeType.JSON);
   }
+
+  // ?action=getServiziJSON → REST endpoint per n8n (WF1, WF2, WF3, WF4)
+  if (params.action === 'getServiziJSON') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getServiziJSON()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // ?action=getContatti → REST endpoint per n8n (tab CONTATTI)
+  if (params.action === 'getContatti') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getContatti()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
   // ?refresh=1 → invalida la cache prima di servire la pagina
-  if (e && e.parameter && e.parameter.refresh === '1') {
+  if (params.refresh === '1') {
     CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
   }
   const html = HtmlService.createTemplateFromFile('index');
@@ -341,4 +361,121 @@ function formatData(d) {
   const giorni = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
   const mesi   = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
   return `${giorni[d.getDay()]} ${d.getDate()} ${mesi[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function formatDataISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ============================================================
+// ENDPOINT REST PER N8N
+// ============================================================
+
+/**
+ * Restituisce i servizi prossimi in formato JSON pulito per n8n.
+ * Include data_iso (YYYY-MM-DD), data (label leggibile), voci/band/regia arrays, brani.
+ */
+function getServiziJSON() {
+  const servizi = getServiziProssimi();
+  return servizi.map(s => {
+    const d = new Date(s.data);
+    // Raggruppa turni per gruppo
+    const voci   = s.turni.filter(t => t.group === 'voci').map(t => t.persona);
+    const band   = s.turni.filter(t => t.group === 'band').map(t => t.persona);
+    const regia  = s.turni.filter(t => t.group === 'regia').map(t => t.persona);
+    return {
+      data:      s.dataLabel,
+      data_iso:  formatDataISO(d),
+      giornata:  s.giornata,
+      voci,
+      band,
+      regia,
+      brani:     s.brani,
+      note:      s.note,
+      pulizia:   s.pulizia
+    };
+  });
+}
+
+/**
+ * Legge il tab CONTATTI dal foglio Google.
+ * Struttura attesa: colonne NOME | TELEFONO | NOTIFICHE
+ * Restituisce array di oggetti { NOME, TELEFONO, NOTIFICHE }
+ */
+function getContatti() {
+  try {
+    const ss     = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const foglio = ss.getSheetByName('CONTATTI');
+    if (!foglio) return [];
+    const lastRow = foglio.getLastRow();
+    if (lastRow < 2) return [];
+    const dati    = foglio.getRange(2, 1, lastRow - 1, 3).getValues();
+    return dati
+      .filter(r => r[0] && r[1])
+      .map(r => ({
+        NOME:       String(r[0]).trim().toUpperCase(),
+        TELEFONO:   String(r[1]).trim(),
+        NOTIFICHE:  String(r[2]).trim().toUpperCase() === 'SI' ? 'SI' : 'NO'
+      }));
+  } catch(e) {
+    Logger.log('Errore getContatti: ' + e.message);
+    return [];
+  }
+}
+
+// ============================================================
+// TRIGGER ONEDIT — chiama webhook n8n quando un tab mensile cambia
+// IMPORTANTE: questo deve essere installato come trigger "Installable"
+// dal menu App Script > Trigger > onEditNotify > From spreadsheet > On edit
+// NON funziona come simple trigger (accesso limitato a UrlFetchApp)
+// ============================================================
+
+/**
+ * Trigger installable: chiamato da Google ogni volta che qualcuno modifica il foglio.
+ * Filtra solo le tab mensili (esclude DATABASE BRANI, CONTATTI, etc.).
+ * Chiama il webhook n8n WF1 con la data del servizio modificato.
+ */
+function onEditNotify(e) {
+  try {
+    const foglio = e.range.getSheet();
+    const nomeFoglio = foglio.getName().trim().toUpperCase();
+
+    // Escludi tab non mensili
+    const escludiPattern = ['DATABASE BRANI','CONTATTI','USER SETTINGS','LEGENDA','RIEPILOGO'];
+    if (escludiPattern.some(p => nomeFoglio.includes(p))) return;
+
+    const riga = e.range.getRow();
+    if (riga < 5) return; // header
+
+    // Leggi la data del servizio dalla colonna B (giorno) + anno dal tab
+    const giorno = parseInt(foglio.getRange(riga, 2).getValue());
+    if (!giorno || isNaN(giorno)) return;
+
+    const header  = foglio.getRange(1, 1, 1, 3).getValues()[0];
+    const anno    = parseInt(header[2]) || new Date().getFullYear();
+    const meseIdx = getMeseIndex(nomeFoglio);
+    const data    = new Date(anno, meseIdx, giorno);
+    const dataLabel = formatData(data);
+
+    const payload = {
+      foglio: nomeFoglio,
+      riga:   riga,
+      data:   dataLabel,
+      data_iso: formatDataISO(data),
+      tipo:   'edit'
+    };
+
+    UrlFetchApp.fetch(N8N_ONEDIT_WEBHOOK, {
+      method:      'post',
+      contentType: 'application/json',
+      payload:     JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+
+    // Invalida cache per forzare reload dati aggiornati
+    CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
+
+  } catch(err) {
+    Logger.log('onEditNotify error: ' + err.message);
+  }
 }
