@@ -109,9 +109,10 @@ function doGet(e) {
     CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
   }
 
-  // Inietta l'URL del deployment nell'HTML template così il client può fare fetch()
+  // Inietta i dati direttamente nell'HTML — nessun OAuth client-side
   const html = HtmlService.createTemplateFromFile('index');
-  html.appUrl = ScriptApp.getService().getUrl();
+  html.serviziJson = JSON.stringify(getServiziProssimi());
+  html.personeJson = JSON.stringify(getPersone());
   return html.evaluate()
     .setTitle('Turni Sounds')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
