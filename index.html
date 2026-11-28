@@ -362,16 +362,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, 15000);
 
-  // Carica dati via fetch REST (più affidabile di google.script.run)
-  Promise.all([
-    fetch(GAS_APP_URL + '?action=getServizi').then(r => r.json()),
-    fetch(GAS_APP_URL + '?action=getPersone').then(r => r.json())
-  ])
-  .then(([dati, persone]) => {
-    onDati(dati);
-    onPersone(persone);
-  })
-  .catch(err => onErrore(err));
+  // Carica dati via google.script.run (nativo GAS, no CORS)
+  google.script.run
+    .withSuccessHandler(onDati)
+    .withFailureHandler(onErrore)
+    .getServiziProssimi();
+
+  google.script.run
+    .withSuccessHandler(onPersone)
+    .withFailureHandler(err => console.warn('persone err:', err))
+    .getPersone();
 });
 
 function onDati(data) {
