@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Turni Sounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>/* ══════════════════════════════════════════
+   DESIGN TOKENS — SABAOTH TORINO (LIGHT)
+══════════════════════════════════════════ */
+:root {
+  --font-brand:  'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bg:          #f8f8f9;
+  --bg2:         #f0f0f0;
+  --surface:     #ffffff;
+  --surface2:    #f4f4f6;
+  --border:      #e4e4e7;
+  --border-dark: #111111;
+
+  --brand-black: #000000;
+  --brand-white: #ffffff;
+  --brand-gray:  #383838;
+
+  --indigo:      #000000;
+  --indigo-lt:   #f0f0f0;
+  --indigo-dk:   #111111;
+
+  --voci:        #d81b60;
+  --voci-lt:     #fdf2f4;
+  --voci-border: #f8bbd0;
+  --band:        #0284c7;
+  --band-lt:     #f0f9ff;
+  --band-border: #bae6fd;
+  --regia:       #d97706;
+  --regia-lt:    #fffbeb;
+  --regia-border:#fde68a;
+
+  --txt:         #000000;
+  --txt2:        #383838;
+  --txt3:        #71717a;
+
+  --shadow-sm:   none;
+  --shadow:      0 2px 8px rgba(0,0,0,.05);
+  --shadow-lg:   0 8px 24px rgba(0,0,0,.12);
+  --radius:      12px;
+  --radius-sm:   10px;
+  --radius-xs:   6px;
+  --tab-h:       64px;
+}
+
+/* ══════════════════════════════════════════
+   DESIGN TOKENS — SABAOTH TORINO (DARK)
+══════════════════════════════════════════ */
+[data-theme="dark"] {
+  --bg:          #09090b;
+  --bg2:         #121215;
+  --surface:     #18181b;
+  --surface2:    #202024;
+  --border:      rgba(255,255,255,.10);
+  --border-dark: #ffffff;
+
+  --brand-black: #ffffff;
+  --brand-white: #000000;
+  --brand-gray:  #d4d4d8;
+
+  --indigo:      #ffffff;
+  --indigo-lt:   rgba(255,255,255,.08);
+  --indigo-dk:   #e4e4e7;
+
+  --voci:        #f472b6;
+  --voci-lt:     rgba(244,114,182,.14);
+  --voci-border: rgba(244,114,182,.30);
+  --band:        #38bdf8;
+  --band-lt:     rgba(56,189,248,.14);
+  --band-border: rgba(56,189,248,.30);
+  --regia:       #fbbf24;
+  --regia-lt:    rgba(251,191,36,.14);
+  --regia-border:rgba(251,191,36,.30);
+
+  --txt:         #fafafa;
+  --txt2:        #d4d4d8;
+  --txt3:        #a1a1aa;
+
+  --shadow-sm:   none;
+  --shadow:      none;
+  --shadow-lg:   none;
+}
+
+/* sistema prefers-color-scheme solo se data-theme="auto" */
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] {
+    --bg:          #09090b;
+    --bg2:         #121215;
+    --surface:     #18181b;
+    --surface2:    #202024;
+    --border:      rgba(255,255,255,.10);
+    --border-dark: #ffffff;
+
+    --brand-black: #ffffff;
+    --brand-white: #000000;
+    --brand-gray:  #d4d4d8;
+
+    --indigo:      #ffffff;
+    --indigo-lt:   rgba(255,255,255,.08);
+    --indigo-dk:   #e4e4e7;
+
+    --voci:        #f472b6;
+    --voci-lt:     rgba(244,114,182,.14);
+    --voci-border: rgba(244,114,182,.30);
+    --band:        #38bdf8;
+    --band-lt:     rgba(56,189,248,.14);
+    --band-border: rgba(56,189,248,.30);
+    --regia:       #fbbf24;
+    --regia-lt:    rgba(251,191,36,.14);
+    --regia-border:rgba(251,191,36,.30);
+
+    --txt:         #fafafa;
+    --txt2:        #d4d4d8;
+    --txt3:        #a1a1aa;
+
+    --shadow-sm:   none;
+    --shadow:      none;
+    --shadow-lg:   none;
+  }
+}
+
+/* ══════════════════════════════════════════
+   RESET & BASE
+══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: var(--font-brand);
+  background: var(--bg);
+  color: var(--txt);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ══════════════════════════════════════════
+   SHELL
+══════════════════════════════════════════ */
+#app {
+  display: flex; flex-direction: column;
+  height: 100dvh; max-width: 480px; margin: 0 auto;
+}
+
+/* ══════════════════════════════════════════
+   HEADER
+══════════════════════════════════════════ */
+#header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 14px 11px;
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.logo-mark {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  background: #000000; color: #ffffff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+  box-shadow: none; border: 1px solid rgba(255,255,255,.15);
+}
+[data-theme="dark"] .logo-mark {
+  background: #ffffff; color: #000000; border: none;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .logo-mark { background: #ffffff; color: #000000; border: none; }
+}
+
+.header-text { flex: 1; min-width: 0; }
+.header-text h1 { font-size: 14.5px; font-weight: 900; color: var(--txt); letter-spacing: .08em; text-transform: uppercase; }
+.header-text p  { font-size: 10.5px; font-weight: 600; color: var(--txt3); margin-top: 1px; letter-spacing: .03em; text-transform: uppercase; }
+
+/* theme toggle */
+#theme-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-xs);
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--txt);
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s, border-color .15s;
+}
+#theme-btn:active { background: var(--bg2); border-color: var(--border-dark); }
+
+/* whatsapp share button (header) */
+#wa-share-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-xs);
+  background: #25D366;
+  border: none;
+  color: #ffffff;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity .15s, transform .12s;
+}
+#wa-share-btn:active { opacity: .85; transform: scale(.93); }
+
+/* persona select */
+#persona-wrap { position: relative; flex-shrink: 0; }
+#persona-select {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--txt);
+  font-family: inherit; font-size: 11.5px; font-weight: 700;
+  padding: 7px 26px 7px 11px;
+  border-radius: var(--radius-xs); cursor: pointer; outline: none;
+  max-width: 120px;
+  transition: border-color .15s;
+}
+#persona-select:focus { border-color: var(--border-dark); }
+#persona-wrap::after {
+  content: '\f107';
+  font-family: 'Font Awesome 6 Free'; font-weight: 900;
+  position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+  color: var(--txt3); font-size: 11px; pointer-events: none;
+}
+
+/* ══════════════════════════════════════════
+   SCROLL
+══════════════════════════════════════════ */
+#content {
+  flex: 1; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--tab-h) + 20px);
+}
+#content::-webkit-scrollbar { display: none; }
+
+/* ══════════════════════════════════════════
+   VIEWS
+══════════════════════════════════════════ */
+.view { display: none; }
+.view.active { display: block; animation: slideUp .2s ease; }
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.section-label {
+  padding: 18px 14px 8px;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--txt3);
+}
+
+/* ══════════════════════════════════════════
+   CHIP con icona strumento
+══════════════════════════════════════════ */
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: .01em; white-space: nowrap;
+}
+.chip svg { width: 11px; height: 11px; flex-shrink: 0; }
+.chip .role-tag { font-size: 9.5px; font-weight: 600; opacity: .75; text-transform: uppercase; }
+
+/* su card featured (sfondo scuro sempre) */
+.chip-voci  { background: rgba(216,27,96,.20);  color: #fce7f3; border: 1px solid rgba(216,27,96,.45); }
+.chip-band  { background: rgba(2,132,199,.20);  color: #e0f2fe; border: 1px solid rgba(2,132,199,.45); }
+.chip-regia { background: rgba(217,119,6,.20);  color: #fef3c7; border: 1px solid rgba(217,119,6,.45); }
+.chip-me    { background: #ffffff; color: #000000; border: 1px solid #ffffff; font-weight: 800; }
+
+/* su card chiara (mini / miei turni) */
+.chip-flat-voci  { background: var(--voci-lt);  color: var(--voci);  border: 1px solid var(--voci-border); }
+.chip-flat-band  { background: var(--band-lt);  color: var(--band);  border: 1px solid var(--band-border); }
+.chip-flat-regia { background: var(--regia-lt); color: var(--regia); border: 1px solid var(--regia-border); }
+.chip-flat-me    { background: #000000; color: #ffffff; border: 1px solid #000000; font-weight: 800; }
+[data-theme="dark"] .chip-flat-me { background: #ffffff; color: #000000; border: 1px solid #ffffff; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .chip-flat-me { background: #ffffff; color: #000000; border: 1px solid #ffffff; }
+}
+
+/* ══════════════════════════════════════════
+   CARD FEATURED (primo evento)
+══════════════════════════════════════════ */
+.card-featured {
+  margin: 10px 14px 0;
+  background: #000000;
+  color: #ffffff;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  overflow: hidden; position: relative;
+}
+.card-featured::before { display: none; }
+.card-featured::after { display: none; }
+
+.cf-top {
+  padding: 18px 18px 0;
+  display: flex; align-items: flex-start; gap: 14px;
+  position: relative; z-index: 1;
+}
+.cf-date-pill {
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  text-align: center; flex-shrink: 0;
+}
+.cf-date-pill .num { font-size: 26px; font-weight: 900; color: #fff; line-height: 1; }
+.cf-date-pill .mon { font-size: 10px; font-weight: 800; color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .08em; }
+.cf-info { flex: 1; }
+.cf-info .label-next { font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 4px; }
+.cf-info .giornata   { font-size: 20px; font-weight: 900; color: #fff; letter-spacing: -.2px; line-height: 1.1; text-transform: uppercase; }
+.cf-info .data-txt   { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.65); margin-top: 3px; }
+
+.cf-note {
+  margin: 12px 18px 0;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: var(--radius-xs); padding: 9px 12px;
+  font-size: 12px; color: rgba(255,255,255,.85); line-height: 1.4;
+  position: relative; z-index: 1;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.cf-note i { color: rgba(255,255,255,.6); flex-shrink: 0; margin-top: 1px; }
+
+.cf-pulizia {
+  margin: 8px 18px 0;
+  background: rgba(217,119,6,.18);
+  border: 1px solid rgba(217,119,6,.35);
+  border-radius: var(--radius-xs); padding: 9px 12px;
+  font-size: 12px; color: rgba(255,255,255,.9); line-height: 1.4;
+  position: relative; z-index: 1;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.cf-pulizia i { color: #fde68a; flex-shrink: 0; margin-top: 1px; }
+.cf-pulizia strong { font-weight: 800; color: #fef3c7; margin-right: 4px; }
+
+.cf-team {
+  padding: 14px 18px 18px;
+  position: relative; z-index: 1;
+}
+.group-block { margin-bottom: 10px; }
+.group-block:last-child { margin-bottom: 0; }
+.group-label {
+  font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(255,255,255,.55); margin-bottom: 6px;
+}
+.chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cf-brani {
+  background: var(--surface);
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--border);
+}
+.cf-brani .brani-title {
+  font-size: 11px; font-weight: 800; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--txt3);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 7px;
+}
+.cf-brani .brani-title i { color: var(--txt); }
+
+/* ══════════════════════════════════════════
+   BRANO ROW (usato in cf-brani e scaletta)
+══════════════════════════════════════════ */
+.brano-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.brano-row:last-child { border-bottom: none; }
+.brano-idx {
+  width: 26px; height: 26px; border-radius: var(--radius-xs);
+  background: var(--bg2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: var(--txt); flex-shrink: 0;
+}
+.brano-info { flex: 1; min-width: 0; }
+.brano-titolo { font-size: 13.5px; font-weight: 800; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.2px; }
+.brano-tona   { font-size: 11px; font-weight: 500; color: var(--txt3); margin-top: 2px; }
+.tona-badge {
+  min-width: 32px; height: 32px; padding: 0 8px; border-radius: var(--radius-xs);
+  background: var(--bg2); color: var(--txt); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.yt-btn {
+  width: 36px; height: 36px; border-radius: var(--radius-xs);
+  background: #ff0000; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 13px; text-decoration: none; flex-shrink: 0;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent; transition: opacity .12s, transform .12s;
+}
+.yt-btn:active { transform: scale(.93); opacity: .9; }
+.yt-btn.disabled { background: var(--bg2); color: var(--txt3); box-shadow: none; pointer-events: none; }
+
+/* ══════════════════════════════════════════
+   CARD MINI (prossimamente)
+══════════════════════════════════════════ */
+.card-mini {
+  margin: 8px 14px 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 13px 14px;
+  display: flex; align-items: flex-start; gap: 13px;
+  box-shadow: var(--shadow-sm);
+}
+.mini-date {
+  background: var(--bg2); border-radius: var(--radius-xs);
+  padding: 6px 10px; text-align: center; flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.mini-date .num { font-size: 20px; font-weight: 900; color: var(--txt); line-height: 1; }
+.mini-date .mon { font-size: 9.5px; font-weight: 800; color: var(--txt3); text-transform: uppercase; letter-spacing: .06em; }
+.mini-info { flex: 1; min-width: 0; }
+.mini-giornata { font-size: 14px; font-weight: 800; color: var(--txt); text-transform: uppercase; letter-spacing: -.2px; }
+.mini-data     { font-size: 11px; font-weight: 500; color: var(--txt3); margin-top: 2px; }
+.mini-chips    { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+
+/* ══════════════════════════════════════════
+   VIEW: MIEI TURNI
+══════════════════════════════════════════ */
+.mio-card {
+  margin: 8px 14px 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.mio-card.prossimo { border-color: var(--border-dark); box-shadow: 0 0 0 1px var(--border-dark), var(--shadow); }
+.mio-top { padding: 13px 14px; display: flex; align-items: center; gap: 13px; }
+.mio-date { flex-shrink: 0; min-width: 42px; text-align: center; }
+.mio-date .num { font-size: 26px; font-weight: 900; color: var(--txt); line-height: 1; }
+.mio-date .mon { font-size: 9.5px; font-weight: 800; color: var(--txt3); text-transform: uppercase; letter-spacing: .06em; }
+.mio-info { flex: 1; min-width: 0; }
+.mio-giornata { font-size: 14px; font-weight: 800; color: var(--txt); text-transform: uppercase; letter-spacing: -.2px; }
+.mio-ruolo-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 5px; padding: 4px 9px; border-radius: var(--radius-xs);
+  font-size: 11.5px; font-weight: 700;
+}
+.mio-ruolo-chip svg { width: 11px; height: 11px; }
+.mio-countdown { flex-shrink: 0; text-align: right; }
+.mio-countdown .days       { font-size: 24px; font-weight: 900; color: var(--txt); line-height: 1; }
+.mio-countdown .days-label { font-size: 10px; font-weight: 700; color: var(--txt3); margin-top: 2px; white-space: nowrap; text-transform: uppercase; letter-spacing: .05em; }
+
+.mio-brani {
+  border-top: 1px solid var(--border);
+  padding: 9px 14px;
+  display: flex; gap: 5px; flex-wrap: wrap;
+}
+.brano-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-xs); padding: 4px 9px; color: var(--txt2);
+  text-decoration: none; -webkit-tap-highlight-color: transparent;
+  transition: background .12s;
+}
+.brano-pill .tona { font-weight: 800; color: var(--txt); }
+.brano-pill.has-yt i { color: #ff0000; font-size: 10px; }
+.brano-pill:active { background: var(--surface2); }
+
+/* ══════════════════════════════════════════
+   VIEW: SCALETTA
+══════════════════════════════════════════ */
+.scaletta-header {
+  margin: 10px 14px 0;
+  background: #000000;
+  color: #ffffff;
+  border-radius: var(--radius-sm); padding: 16px 18px;
+  border: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 4px 16px rgba(0,0,0,.15);
+}
+.scaletta-header .label   { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: rgba(255,255,255,.6); text-transform: uppercase; margin-bottom: 3px; }
+.scaletta-header .giornata { font-size: 18px; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: -.2px; }
+.scaletta-header .data     { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.65); margin-top: 3px; }
+
+.scaletta-warning {
+  margin: 8px 14px 0;
+  background: var(--regia-lt);
+  border: 1px solid var(--regia-border);
+  border-radius: var(--radius-xs); padding: 9px 13px;
+  font-size: 12px; color: var(--regia);
+  display: flex; align-items: center; gap: 8px; font-weight: 600;
+}
+
+.scaletta-card {
+  margin: 8px 14px 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.sb-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 15px; border-bottom: 1px solid var(--border);
+  -webkit-tap-highlight-color: transparent; transition: background .1s;
+}
+.sb-row:last-child { border-bottom: none; }
+.sb-row:active { background: var(--bg2); }
+.sb-num {
+  width: 32px; height: 32px; border-radius: var(--radius-xs);
+  background: var(--bg2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 900; color: var(--txt); flex-shrink: 0;
+}
+.sb-info { flex: 1; min-width: 0; }
+.sb-titolo { font-size: 14px; font-weight: 800; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.2px; }
+.sb-tona   { font-size: 11.5px; font-weight: 500; color: var(--txt3); margin-top: 2px; }
+.sb-tona strong { color: var(--txt); font-weight: 800; }
+.sb-badge {
+  min-width: 32px; height: 32px; padding: 0 8px; border-radius: var(--radius-xs);
+  background: var(--bg2); color: var(--txt); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.yt-big {
+  width: 44px; height: 44px; border-radius: var(--radius-xs);
+  background: #ff0000; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 18px; text-decoration: none; flex-shrink: 0;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent; transition: opacity .12s, transform .12s;
+}
+.yt-big:active { transform: scale(.93); opacity: .9; }
+.yt-big.disabled { background: var(--bg2); color: var(--txt3); box-shadow: none; pointer-events: none; }
+
+.apri-tutti-wrap { margin: 10px 14px 4px; }
+.apri-tutti-btn {
+  width: 100%; padding: 14px;
+  border-radius: var(--radius-xs);
+  background: #ff0000;
+  color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase;
+  border: none; cursor: pointer; text-decoration: none;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent; transition: opacity .12s, transform .12s;
+}
+.apri-tutti-btn:active { transform: scale(.98); opacity: .9; }
+
+/* ══════════════════════════════════════════
+   BOTTOM SHEET — dettaglio evento
+══════════════════════════════════════════ */
+#sheet-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.6);
+  z-index: 200; opacity: 0; visibility: hidden;
+  transition: opacity .25s, visibility .25s;
+  backdrop-filter: blur(4px);
+}
+#sheet-backdrop.open { opacity: 1; visibility: visible; }
+
+#bottom-sheet {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(100%);
+  width: 100%; max-width: 480px;
+  max-height: 88dvh;
+  background: var(--surface);
+  border-radius: 16px 16px 0 0;
+  z-index: 201;
+  display: flex; flex-direction: column;
+  transition: transform .32s cubic-bezier(.32,1,.23,1);
+  box-shadow: 0 -8px 40px rgba(0,0,0,.25);
+  border-top: 1px solid var(--border);
+  overflow: hidden;
+}
+#bottom-sheet.open { transform: translateX(-50%) translateY(0); }
+
+.sheet-handle {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px 0 6px;
+}
+.sheet-handle-bar {
+  width: 36px; height: 4px; border-radius: 2px;
+  background: var(--txt3); opacity: .4;
+}
+
+.sheet-header {
+  flex-shrink: 0;
+  background: #000000;
+  color: #ffffff;
+  padding: 16px 18px 18px;
+  position: relative;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.sheet-header .sh-label { font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 2px; }
+.sheet-header .sh-giornata { font-size: 20px; font-weight: 900; color: #fff; letter-spacing: -.2px; text-transform: uppercase; }
+.sheet-header .sh-data { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.65); margin-top: 2px; }
+.sheet-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255,255,255,.15); border: none; color: #fff;
+  font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* WhatsApp share button nel bottom sheet */
+.sheet-wa-btn {
+  position: absolute; top: 14px; right: 52px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: #25D366; border: none; color: #fff;
+  font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity .12s, transform .12s;
+}
+.sheet-wa-btn:active { opacity: .85; transform: scale(.93); }
+
+.sheet-note {
+  flex-shrink: 0;
+  margin: 10px 14px 0;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-xs); padding: 9px 12px;
+  font-size: 12px; color: var(--txt2); line-height: 1.4;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.sheet-note i { color: var(--txt); flex-shrink: 0; margin-top: 1px; }
+
+.sheet-pulizia {
+  flex-shrink: 0;
+  margin: 6px 14px 0;
+  background: var(--regia-lt); border: 1px solid var(--regia-border);
+  border-radius: var(--radius-xs); padding: 9px 12px;
+  font-size: 12px; color: var(--txt2); line-height: 1.4;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.sheet-pulizia i { color: var(--regia); flex-shrink: 0; margin-top: 1px; }
+
+.sheet-body {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.sheet-section-label {
+  font-size: 10px; font-weight: 800; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--txt3);
+  margin: 14px 0 8px;
+}
+.sheet-section-label:first-child { margin-top: 4px; }
+
+.sheet-team-groups { display: flex; flex-direction: column; gap: 8px; }
+.sheet-group { }
+.sheet-group-label {
+  font-size: 10px; font-weight: 800; letter-spacing: .10em;
+  text-transform: uppercase; color: var(--txt3); margin-bottom: 5px;
+}
+.sheet-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.sheet-scaletta { margin-top: 4px; }
+.sheet-brano-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.sheet-brano-row:last-child { border-bottom: none; }
+.sheet-brano-num {
+  width: 28px; height: 28px; border-radius: var(--radius-xs);
+  background: var(--bg2); color: var(--txt); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 900; flex-shrink: 0;
+}
+.sheet-brano-info { flex: 1; min-width: 0; }
+.sheet-brano-titolo { font-size: 13.5px; font-weight: 800; color: var(--txt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.2px; }
+.sheet-brano-tona { font-size: 11px; font-weight: 500; color: var(--txt3); margin-top: 2px; }
+.sheet-tona-badge {
+  min-width: 32px; height: 32px; padding: 0 8px; border-radius: var(--radius-xs);
+  background: var(--bg2); color: var(--txt); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.sheet-apri-tutti {
+  margin-top: 14px;
+  width: 100%; padding: 14px;
+  border-radius: var(--radius-xs);
+  background: #ff0000;
+  color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase;
+  border: none; cursor: pointer; text-decoration: none;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent; transition: opacity .12s, transform .12s;
+}
+.sheet-apri-tutti:active { transform: scale(.98); opacity: .9; }
+
+/* card cliccabili */
+.card-featured, .card-mini { cursor: pointer; }
+.card-mini { transition: transform .12s, box-shadow .12s; }
+.card-mini:active { transform: scale(.985); box-shadow: var(--shadow); }
+
+/* ══════════════════════════════════════════
+   EMPTY / ERROR / LOADING
+══════════════════════════════════════════ */
+.empty { padding: 56px 24px; text-align: center; }
+.empty .icon {
+  width: 64px; height: 64px; border-radius: var(--radius-sm);
+  background: var(--bg2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; color: var(--txt); margin: 0 auto 16px;
+}
+.empty p { font-size: 13.5px; font-weight: 500; color: var(--txt2); line-height: 1.5; }
+
+#loading {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; z-index: 999;
+  transition: opacity .25s, visibility .25s;
+}
+#loading.gone { opacity: 0; visibility: hidden; }
+.load-logo {
+  width: 56px; height: 56px; border-radius: var(--radius-sm);
+  background: #000000; color: #ffffff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; box-shadow: none; border: 1px solid rgba(255,255,255,.15);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+[data-theme="dark"] .load-logo { background: #ffffff; color: #000000; border: none; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .load-logo { background: #ffffff; color: #000000; border: none; }
+}
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+.load-text { font-size: 13px; font-weight: 700; color: var(--txt2); letter-spacing: .05em; text-transform: uppercase; }
+
+.error-box {
+  margin: 20px 14px;
+  background: #fff1f2; border: 1px solid #fecdd3;
+  border-radius: var(--radius-sm); padding: 20px; text-align: center; color: #be123c;
+}
+.error-box i { font-size: 28px; margin-bottom: 10px; display: block; }
+.retry-btn {
+  margin-top: 14px; padding: 10px 24px;
+  background: var(--txt); color: var(--bg); border: none;
+  border-radius: var(--radius-xs); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+
+/* ══════════════════════════════════════════
+   TAB BAR
+══════════════════════════════════════════ */
+#tab-bar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px; height: var(--tab-h);
+  background: rgba(255,255,255,.94);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: stretch; z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+[data-theme="dark"] #tab-bar {
+  background: rgba(9,9,11,.94);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] #tab-bar { background: rgba(9,9,11,.94); }
+}
+.tab {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--txt3); cursor: pointer; border: none; background: none;
+  -webkit-tap-highlight-color: transparent; position: relative; padding: 8px 4px;
+  transition: color .15s;
+}
+.tab i { font-size: 19px; transition: transform .2s; }
+.tab.active { color: var(--txt); }
+.tab.active i { transform: scale(1.08); }
+.tab.active::before {
+  content: ''; position: absolute;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 2px;
+  border-radius: 0; background: var(--txt);
+}
+
+/* ══════════════════════════════════════════
+   HOME / DASHBOARD PERSONALE
+══════════════════════════════════════════ */
+.home-greeting {
+  display: flex; align-items: center; gap: 14px;
+  padding: 20px 16px 16px;
+}
+.avatar-initials {
+  border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-weight: 700; color: #fff;
+  flex-shrink: 0; letter-spacing: .5px;
+}
+.avatar-img { flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+.home-ciao { font-size: 20px; font-weight: 800; color: var(--txt); }
+.home-sub  { font-size: 13px; color: var(--txt3); margin-top: 2px; }
+.home-greeting-text { flex: 1; }
+
+.home-prossimo-card {
+  margin: 0 12px 16px; padding: 18px 16px 14px;
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s, box-shadow .12s;
+}
+.home-prossimo-card:active { transform: scale(.985); box-shadow: var(--shadow-lg); }
+
+.home-card-top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+.home-card-datepill {
+  min-width: 48px; padding: 10px 12px;
+  background: var(--indigo); color: var(--brand-white);
+  border-radius: var(--radius-sm); text-align: center; flex-shrink: 0;
+}
+.home-card-datepill .num { font-size: 24px; font-weight: 900; line-height: 1; }
+.home-card-datepill .mon { font-size: 11px; font-weight: 700; opacity: .75; margin-top: 2px; text-transform: uppercase; letter-spacing: .06em; }
+.home-card-countdown { font-size: 10px; font-weight: 800; color: var(--voci); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+.home-card-giornata  { font-size: 17px; font-weight: 900; color: var(--txt); text-transform: uppercase; letter-spacing: -.2px; line-height: 1.1; }
+.home-card-info { flex: 1; min-width: 0; }
+
+.home-section-label {
+  font-size: 10px; font-weight: 800; color: var(--txt3);
+  text-transform: uppercase; letter-spacing: .7px; padding: 0 2px;
+}
+.home-team-row  { margin: 14px 0 0; }
+.home-avatars-wrap { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.home-avatar-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.home-avatar-name { font-size: 10px; font-weight: 600; color: var(--txt3); max-width: 42px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.home-brani-list { margin-top: 16px; }
+.home-brano-row  { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.home-brano-row:last-child { border-bottom: none; }
+.home-brano-idx  { width: 22px; font-size: 12px; font-weight: 800; color: var(--txt3); text-align: center; flex-shrink: 0; }
+.home-brano-info { flex: 1; min-width: 0; }
+.home-brano-titolo { font-size: 13.5px; font-weight: 700; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.2px; }
+.home-brano-tona   { font-size: 11.5px; color: var(--txt3); margin-top: 1px; font-weight: 600; }
+.home-yt-btn {
+  width: 34px; height: 34px; border-radius: var(--radius-xs);
+  background: #ff0000; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; text-decoration: none; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent; transition: opacity .12s;
+}
+.home-yt-btn:active { opacity: .8; }
+.home-yt-btn.disabled { background: var(--bg2); pointer-events: none; color: var(--txt3); }
+
+.home-stats-bar {
+  display: flex; gap: 10px; margin: 0 12px 16px;
+}
+.home-stat {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 16px 12px; text-align: center;
+  box-shadow: var(--shadow);
+}
+.home-stat-val { font-size: 28px; font-weight: 900; color: var(--txt); line-height: 1; }
+.home-stat-lbl { font-size: 11px; color: var(--txt3); margin-top: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+
+.home-mini-list { margin: 0 12px 20px; }
+.home-mini-row  {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.home-mini-row:last-child { border-bottom: none; }
+.home-mini-datepill {
+  min-width: 38px; padding: 5px 7px;
+  background: var(--indigo-lt); border-radius: var(--radius-xs);
+  text-align: center; flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.home-mini-datepill .num { font-size: 15px; font-weight: 900; color: var(--txt); line-height: 1; }
+.home-mini-datepill .mon { font-size: 9px; font-weight: 700; color: var(--txt3); text-transform: uppercase; letter-spacing: .04em; }
+.home-mini-info { flex: 1; min-width: 0; }
+.home-mini-giornata { font-size: 14px; font-weight: 800; color: var(--txt); text-transform: uppercase; letter-spacing: -.1px; }
+.home-mini-arrow { color: var(--txt3); font-size: 12px; }
+
+.home-welcome {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 72px 24px; text-align: center;
+}
+.home-welcome-icon { font-size: 52px; margin-bottom: 20px; }
+.home-welcome-title { font-size: 22px; font-weight: 800; color: var(--txt); margin-bottom: 10px; }
+.home-welcome-sub { font-size: 14px; color: var(--txt3); line-height: 1.6; max-width: 240px; }
+.home-no-turni {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 48px 24px; text-align: center; color: var(--txt3); gap: 12px; font-size: 15px;
+}
+.home-no-turni i { font-size: 32px; }</style>
+<script>
+const GAS_API = "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec";
+</script>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-logo">🎵</div>
+  <div class="load-text">Carico i turni…</div>
+</div>
+
+<div id="app">
+  <div id="header">
+    <div class="logo-mark">🎵</div>
+    <div class="header-text">
+      <h1>Turni Sounds</h1>
+      <p id="last-update">Prison Ministry Italia</p>
+    </div>
+    <button id="theme-btn" onclick="toggleTheme()" title="Cambia tema">
+      <i id="theme-icon" class="fa-solid fa-circle-half-stroke"></i>
+    </button>
+    <button id="wa-share-btn" onclick="condividiWhatsApp()" title="Condividi su WhatsApp">
+      <i class="fa-brands fa-whatsapp"></i>
+    </button>
+    <div id="persona-wrap">
+      <select id="persona-select"><option value="">Tutti</option></select>
+    </div>
+  </div>
+
+  <div id="content">
+    <!-- VIEW: HOME / DASHBOARD PERSONALE -->
+    <div class="view" id="view-home">
+      <div id="home-content"></div>
+    </div>
+    <!-- VIEW: EVENTI -->
+    <div class="view active" id="view-eventi">
+      <div id="eventi-content"></div>
+    </div>
+    <!-- VIEW: SCALETTA -->
+    <div class="view" id="view-scaletta">
+      <div id="scaletta-content"></div>
+    </div>
+  </div>
+</div>
+
+<div id="sheet-backdrop" onclick="closeSheet()"></div>
+<div id="bottom-sheet">
+  <div class="sheet-handle"><div class="sheet-handle-bar"></div></div>
+  <div class="sheet-header">
+    <div class="sh-label">▶ Dettaglio evento</div>
+    <div class="sh-giornata" id="sh-giornata">—</div>
+    <div class="sh-data" id="sh-data"></div>
+    <button class="sheet-close" onclick="closeSheet()"><i class="fa-solid fa-xmark"></i></button>
+    <button class="sheet-wa-btn" onclick="condividiWhatsApp(sheetServizio)" title="Condividi su WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
+  </div>
+  <div id="sh-note-wrap" class="sheet-note" style="display:none">
+    <i class="fa-solid fa-circle-info"></i><span id="sh-note"></span>
+  </div>
+  <div id="sh-pulizia-wrap" class="sheet-pulizia" style="display:none">
+    <i class="fa-solid fa-broom"></i><span id="sh-pulizia"></span>
+  </div>
+  <div class="sheet-body" id="sh-body"></div>
+</div>
+
+<div id="tab-bar">
+  <button class="tab" data-view="view-home" onclick="switchTab(this)">
+    <i class="fa-solid fa-house"></i>
+    Io
+  </button>
+  <button class="tab active" data-view="view-eventi" onclick="switchTab(this)">
+    <i class="fa-solid fa-calendar-days"></i>
+    Eventi
+  </button>
+  <button class="tab" data-view="view-scaletta" onclick="switchTab(this)">
+    <i class="fa-solid fa-music"></i>
+    Scaletta
+  </button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// ICONE PER RUOLO (inline SVG minimalisti)
+// ══════════════════════════════════════════════
+const ROLE_ICONS = {
+  'VOCE 1':          micSVG(),
+  'VOCE 2':          micSVG(),
+  'VOCE 3':          micSVG(),
+  'TASTIERE':        keyboardSVG(),
+  'PIANO':           keyboardSVG(),
+  'CHIT. ACUSTICA':  guitarSVG(),
+  'CHIT. ELETTRICA': guitarSVG(),
+  'BASSO':           bassSVG(),
+  'BATTERIA':        drumSVG(),
+  'MIXER':           slidersSVG(),
+  'LUCI':            lightSVG(),
+  'DIRETTA':         videoSVG(),
+};
+
+function micSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="2" width="6" height="11" rx="3"/>
+    <path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>
+  </svg>`;
+}
+function keyboardSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="6" width="20" height="12" rx="2"/>
+    <line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="10" x2="10" y2="14"/>
+    <line x1="14" y1="10" x2="14" y2="14"/><line x1="18" y1="10" x2="18" y2="14"/>
+    <line x1="8" y1="10" x2="8" y2="12"/><line x1="12" y1="10" x2="12" y2="12"/>
+    <line x1="16" y1="10" x2="16" y2="12"/>
+  </svg>`;
+}
+function guitarSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.2 15.8a4 4 0 1 0 5.6-5.6L7.5 1l-1.4 2.1 2.8 2.8-1.4 1.4-2.8-2.8L3 5.9l2.8 2.8-1.4 1.4L1.6 7.3 0 8.7l9.2 9.2"/>
+    <circle cx="16" cy="8" r="1" fill="currentColor"/>
+  </svg>`;
+}
+function bassSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 17a4 4 0 1 0 5.6-5.6L7 3 5 5l3 3-1.5 1.5L3.5 6 2 7.5l9 9"/>
+    <line x1="17" y1="4" x2="20" y2="4"/><line x1="20" y1="4" x2="20" y2="7"/>
+  </svg>`;
+}
+function drumSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="9" rx="10" ry="4"/>
+    <path d="M2 9v8a10 4 0 0 0 20 0V9"/>
+    <line x1="8" y1="2" x2="4" y2="6"/><line x1="16" y1="2" x2="20" y2="6"/>
+  </svg>`;
+}
+function slidersSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+    <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+    <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+    <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/>
+    <line x1="17" y1="16" x2="23" y2="16"/>
+  </svg>`;
+}
+function lightSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 14a5 5 0 1 0-6 0l-1 6h8l-1-6z"/>
+    <line x1="9.5" y1="20" x2="14.5" y2="20"/>
+  </svg>`;
+}
+function videoSVG() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+  </svg>`;
+}
+
+// ══════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════
+let themeState = localStorage.getItem('ts_theme') || 'auto'; // auto | light | dark
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', themeState);
+  const icon = document.getElementById('theme-icon');
+  if (icon) {
+    icon.className = themeState === 'auto'
+      ? 'fa-solid fa-circle-half-stroke'
+      : themeState === 'dark'
+        ? 'fa-solid fa-moon'
+        : 'fa-solid fa-sun';
+  }
+}
+
+function toggleTheme() {
+  themeState = themeState === 'auto' ? 'dark' : themeState === 'dark' ? 'light' : 'auto';
+  localStorage.setItem('ts_theme', themeState);
+  applyTheme();
+}
+
+// rilevazione automatica giorno/notte per la modalità "auto"
+// (in aggiunta a prefers-color-scheme, applica dark tra le 20:00 e le 7:00)
+function checkTimeBasedTheme() {
+  if (themeState !== 'auto') return;
+  const h = new Date().getHours();
+  const isNight = h >= 20 || h < 7;
+  document.documentElement.setAttribute('data-theme', isNight ? 'dark' : 'light');
+}
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let servizi     = [];
+let personaFilt = '';
+
+// Avatar color palette (deterministic from name)
+const AVATAR_COLORS = ['#6366f1','#8b5cf6','#ec4899','#f97316','#14b8a6','#3b82f6','#22c55e','#d97706'];
+
+function avatarHtml(nome, size) {
+  size = size || 40;
+  const parts = (nome||'').trim().split(' ');
+  const initials = parts.slice(0,2).map(w => w[0]||'').join('').toUpperCase();
+  const color = AVATAR_COLORS[nome.charCodeAt(0) % AVATAR_COLORS.length];
+  const url = window._avatars && window._avatars[nome.toUpperCase().trim()];
+  if (url) return `<img class="avatar-img" src="${esc(url)}" width="${size}" height="${size}" onerror="this.style.display='none'" style="border-radius:50%;object-fit:cover;width:${size}px;height:${size}px">`;
+  return `<div class="avatar-initials" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.38)}px;background:${color}">${initials}</div>`;
+}
+
+function calcStats() {
+  const miei = servizi.filter(s => s.turni.some(t => isMe(t.persona)));
+  const ruoliCount = {};
+  miei.forEach(s => {
+    const t = s.turni.find(t => isMe(t.persona));
+    if (t) ruoliCount[t.group] = (ruoliCount[t.group] || 0) + 1;
+  });
+  const topEntry = Object.entries(ruoliCount).sort((a,b) => b[1]-a[1])[0];
+  const labels = {voci:'🎤 Voci', band:'🎸 Band', regia:'🎬 Regia'};
+  return {
+    prossimi: miei.length,
+    strumentoTop: topEntry ? (labels[topEntry[0]] || topEntry[0]) : '—',
+    strumentoCount: topEntry ? topEntry[1] : 0
+  };
+}
+
+// ── VIEW HOME: DASHBOARD PERSONALE ───────────
+function renderHome() {
+  const el = document.getElementById('home-content');
+  if (!personaFilt) {
+    el.innerHTML = `<div class="home-welcome">
+      <div class="home-welcome-icon">🎵</div>
+      <div class="home-welcome-title">Benvenuto!</div>
+      <p class="home-welcome-sub">Seleziona il tuo nome in alto per vedere la tua dashboard personale</p>
+    </div>`;
+    return;
+  }
+  const oggi = new Date(); oggi.setHours(0,0,0,0);
+  const miei = servizi.filter(s => s.turni.some(t => isMe(t.persona)));
+  const prossimo = miei[0];
+  const stats = calcStats();
+  const nome1 = fmt(personaFilt.split(' ')[0]);
+
+  let html = `<div class="home-greeting">
+    ${avatarHtml(personaFilt, 48)}
+    <div class="home-greeting-text">
+      <div class="home-ciao">Ciao ${esc(nome1)} 👋</div>
+      <div class="home-sub">${stats.prossimi} ${stats.prossimi===1?'turno':'turni'} in programma</div>
+    </div>
+  </div>`;
+
+  if (prossimo) {
+    const d = new Date(prossimo.data);
+    const diff = Math.round((prossimo.data - oggi.getTime()) / 86400000);
+    const countLabel = diff===0?'Oggi!':diff===1?'Domani':`tra ${diff} giorni`;
+    const mioT = prossimo.turni.find(t => isMe(t.persona));
+    const icon = mioT ? (ROLE_ICONS[mioT.ruolo]||'') : '';
+    const grp  = mioT?.group || 'band';
+    const compagni = prossimo.turni.filter(t => !isMe(t.persona));
+
+    const braniHtml = prossimo.brani.length ? `
+      <div class="home-brani-list">
+        <div class="home-section-label" style="margin-bottom:8px">🎵 Brani</div>
+        ${prossimo.brani.map((b,i) => `
+          <div class="home-brano-row">
+            <div class="home-brano-idx">${i+1}</div>
+            <div class="home-brano-info">
+              <div class="home-brano-titolo">${esc(b.titolo)}</div>
+              <div class="home-brano-tona">${esc(b.tonalita||'—')}</div>
+            </div>
+            ${b.youtube
+              ? `<a class="home-yt-btn" href="${esc(b.youtube)}" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i></a>`
+              : `<span class="home-yt-btn disabled"><i class="fa-brands fa-youtube"></i></span>`}
+          </div>`).join('')}
+      </div>` : '';
+
+    html += `<div class="home-prossimo-card" onclick="openSheet(${servizi.indexOf(prossimo)})">
+      <div class="home-card-top">
+        <div class="home-card-datepill">
+          <div class="num">${d.getDate()}</div>
+          <div class="mon">${mon(d)}</div>
+        </div>
+        <div class="home-card-info">
+          <div class="home-card-countdown">${countLabel}</div>
+          <div class="home-card-giornata">${esc(prossimo.giornata)}</div>
+          <span class="chip chip-flat-${grp}" style="margin-top:6px">${icon} ${esc(mioT?.ruolo||'')}</span>
+        </div>
+      </div>
+      ${compagni.length ? `
+        <div class="home-team-row">
+          <div class="home-section-label">👥 Con te</div>
+          <div class="home-avatars-wrap">
+            ${compagni.slice(0,6).map(t => `
+              <div class="home-avatar-item">
+                ${avatarHtml(t.persona, 36)}
+                <div class="home-avatar-name">${esc(fmt(t.persona.split(' ')[0]))}</div>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
+      ${braniHtml}
+    </div>`;
+  } else {
+    html += `<div class="home-no-turni"><i class="fa-solid fa-mug-hot"></i><p>Nessun turno in programma 🎉</p></div>`;
+  }
+
+  // Stats bar
+  const stats2 = calcStats();
+  html += `<div class="home-stats-bar">
+    <div class="home-stat"><div class="home-stat-val">${stats2.prossimi}</div><div class="home-stat-lbl">turni in arrivo</div></div>
+    <div class="home-stat"><div class="home-stat-val">${stats2.strumentoCount}</div><div class="home-stat-lbl">${stats2.strumentoTop}</div></div>
+  </div>`;
+
+  // Prossimamente
+  if (miei.length > 1) {
+    html += `<div class="home-section-label" style="padding:16px 16px 8px">📅 Prossimamente</div><div class="home-mini-list">`;
+    miei.slice(1,4).forEach(s => {
+      const d = new Date(s.data);
+      const t = s.turni.find(t => isMe(t.persona));
+      html += `<div class="home-mini-row" onclick="openSheet(${servizi.indexOf(s)})">
+        <div class="home-mini-datepill">
+          <div class="num">${d.getDate()}</div>
+          <div class="mon">${mon(d)}</div>
+        </div>
+        <div class="home-mini-info">
+          <div class="home-mini-giornata">${esc(s.giornata)}</div>
+          <span class="chip chip-flat-${t?.group||'band'}" style="font-size:11px;margin-top:4px">${esc(t?.ruolo||'')}</span>
+        </div>
+        <i class="fa-solid fa-chevron-right home-mini-arrow"></i>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme();
+  checkTimeBasedTheme();
+  setInterval(checkTimeBasedTheme, 60000); // rivaluta ogni minuto
+
+  // Safety timeout: se dopo 8s loading non è sparito (dati mancanti), mostra errore
+  setTimeout(() => {
+    const l = document.getElementById('loading');
+    if (l && !l.classList.contains('gone')) {
+      l.classList.add('gone');
+      document.getElementById('eventi-content').innerHTML =
+        `<div class="error-box">
+           <i class="fa-solid fa-triangle-exclamation"></i>
+           Dati non disponibili.<br>
+           <small>Riprova tra qualche secondo.</small>
+           <br><button class="retry-btn" onclick="location.reload()">Riprova</button>
+         </div>`;
+    }
+  }, 8000);
+
+  // Carica dati dal GAS REST endpoint pubblico (no OAuth, no iframe)
+  Promise.all([
+    fetch(GAS_API + '?action=getServizi').then(r => r.json()),
+    fetch(GAS_API + '?action=getPersone').then(r => r.json())
+  ])
+  .then(([dati, persone]) => { onDati(dati); onPersone(persone); })
+  .catch(err => onErrore(err));
+});
+
+function onDati(data) {
+  servizi = data || [];
+  try { renderAll(); } catch(e) { console.error('renderAll error:', e); }
+  document.getElementById('loading').classList.add('gone');
+  document.getElementById('last-update').textContent =
+    'Aggiornato ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+}
+
+function onPersone(list) {
+  const sel = document.getElementById('persona-select');
+  (list||[]).forEach(p => {
+    const o = document.createElement('option');
+    o.value = p; o.textContent = fmt(p); sel.appendChild(o);
+  });
+  const saved = localStorage.getItem('ts_persona');
+  if (saved) {
+    sel.value = saved; personaFilt = saved; renderAll();
+    // Se c'è un nome salvato, porta su Home direttamente
+    const homeTab = document.querySelector('[data-view="view-home"]');
+    if (homeTab && saved !== '') switchTab(homeTab);
+  }
+  sel.addEventListener('change', () => {
+    personaFilt = sel.value;
+    localStorage.setItem('ts_persona', personaFilt);
+    renderAll();
+    // Quando l'utente sceglie se stesso, porta su Home
+    if (personaFilt) {
+      const homeTab = document.querySelector('[data-view="view-home"]');
+      if (homeTab) switchTab(homeTab);
+    }
+  });
+}
+
+function onErrore(err) {
+  document.getElementById('loading').classList.add('gone');
+  document.getElementById('eventi-content').innerHTML =
+    `<div class="error-box">
+       <i class="fa-solid fa-triangle-exclamation"></i>
+       Errore nel caricamento.<br><small>${esc(err.message||err)}</small>
+       <br><button class="retry-btn" onclick="location.reload()">Riprova</button>
+     </div>`;
+}
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+function renderAll() {
+  renderHome();
+  renderEventi();
+  renderScaletta();
+}
+
+// ── VIEW 1: EVENTI ───────────────────────────
+function renderEventi() {
+  const el = document.getElementById('eventi-content');
+  if (!servizi.length) {
+    el.innerHTML = emptyState('fa-calendar-xmark','Nessun evento in programma');
+    return;
+  }
+  let html = '<div class="section-label">Prossimo evento</div>';
+  html += cardFeatured(servizi[0]);
+  if (servizi.length > 1) {
+    html += '<div class="section-label" style="margin-top:14px">Prossimamente</div>';
+    servizi.slice(1, 6).forEach((s, i) => { html += cardMini(s, i + 1); });
+  }
+  el.innerHTML = html;
+}
+
+function cardFeatured(s) {
+  const d = new Date(s.data);
+  const noteHtml = s.note
+    ? `<div class="cf-note"><i class="fa-solid fa-circle-info"></i><span>${esc(s.note)}</span></div>` : '';
+  const puliziaHtml = s.pulizia
+    ? `<div class="cf-pulizia"><i class="fa-solid fa-broom"></i><span><strong>Pulizia palco:</strong>${esc(s.pulizia)}</span></div>` : '';
+
+  const renderGroup = (lista, grp, label) => !lista.length ? '' : `
+    <div class="group-block">
+      <div class="group-label">${label}</div>
+      <div class="chips-wrap">${lista.map(t => {
+        const me = isMe(t.persona);
+        const icon = ROLE_ICONS[t.ruolo] || '';
+        return `<span class="chip ${me ? 'chip-me' : 'chip-'+grp}">
+          ${icon}${esc(fmt(t.persona))}
+          <span class="role-tag">${esc(t.ruolo)}</span>
+        </span>`;
+      }).join('')}</div>
+    </div>`;
+
+  const braniHtml = !s.brani.length ? '' : `
+    <div class="cf-brani">
+      <div class="brani-title"><i class="fa-solid fa-list-ol"></i> Scaletta</div>
+      ${s.brani.map((b,i) => `
+        <div class="brano-row">
+          <div class="brano-idx">${i+1}</div>
+          <div class="brano-info">
+            <div class="brano-titolo">${esc(b.titolo)}</div>
+            <div class="brano-tona">Tonalità <strong>${esc(b.tonalita||'—')}</strong></div>
+          </div>
+          <div class="tona-badge">${esc(b.tonalita||'?')}</div>
+          <a class="yt-big${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
+            <i class="fa-brands fa-youtube"></i>
+          </a>
+        </div>`).join('')}
+    </div>`;
+
+  return `
+    <div class="card-featured" onclick="openSheet(0)">
+      <div class="cf-top">
+        <div class="cf-date-pill">
+          <div class="num">${d.getDate()}</div>
+          <div class="mon">${mon(d)}</div>
+        </div>
+        <div class="cf-info">
+          <div class="label-next">▶ Prossimo</div>
+          <div class="giornata">${esc(s.giornata)}</div>
+          <div class="data-txt">${esc(s.dataLabel)}</div>
+        </div>
+      </div>
+      ${noteHtml}
+      ${puliziaHtml}
+      <div class="cf-team">
+        ${renderGroup(s.turni.filter(t=>t.group==='voci'),  'voci',  'Voci')}
+        ${renderGroup(s.turni.filter(t=>t.group==='band'),  'band',  'Band')}
+        ${renderGroup(s.turni.filter(t=>t.group==='regia'), 'regia', 'Regia & Media')}
+      </div>
+      ${braniHtml}
+    </div>`;
+}
+
+function cardMini(s) {
+  const idx = servizi.indexOf(s);
+  const d = new Date(s.data);
+  const teamHtml = s.turni.map(t => {
+    const me   = isMe(t.persona);
+    const cls  = me ? 'chip-flat-me' : 'chip-flat-' + t.group;
+    const icon = ROLE_ICONS[t.ruolo] || '';
+    return `<span class="chip ${cls}">${icon} ${esc(fmt(t.persona))}</span>`;
+  }).join('');
+
+  return `
+    <div class="card-mini" onclick="openSheet(${idx})">
+      <div class="mini-date">
+        <div class="num">${d.getDate()}</div>
+        <div class="mon">${mon(d)}</div>
+      </div>
+      <div class="mini-info">
+        <div class="mini-giornata">${esc(s.giornata)}</div>
+        <div class="mini-data">${esc(s.dataLabel)}</div>
+        <div class="mini-chips">${teamHtml}</div>
+      </div>
+    </div>`;
+}
+
+// ── VIEW 2: MIEI TURNI ───────────────────────
+function renderMieiTurni() {
+  const el = document.getElementById('miei-content');
+  if (!personaFilt) {
+    el.innerHTML = `<div class="empty" style="padding-top:48px">
+      <div class="icon"><i class="fa-solid fa-user-circle"></i></div>
+      <p>Seleziona il tuo nome in alto<br>per vedere i tuoi turni</p>
+    </div>`;
+    return;
+  }
+  const oggi = new Date(); oggi.setHours(0,0,0,0);
+  const miei = servizi.filter(s => s.turni.some(t => isMe(t.persona)));
+  if (!miei.length) {
+    el.innerHTML = emptyState('fa-mug-hot', `Nessun turno in programma 🎉`);
+    return;
+  }
+  let html = `<div class="section-label">${esc(fmt(personaFilt))} — ${miei.length} turni</div>`;
+  miei.forEach((s, i) => {
+    const d      = new Date(s.data);
+    const diff   = Math.round((s.data - oggi.getTime()) / 86400000);
+    const dLabel = diff===0 ? 'Oggi!' : diff===1 ? 'Domani' : `${diff} giorni`;
+    const mioT   = s.turni.find(t => isMe(t.persona));
+    const grp    = mioT?.group || 'band';
+    const icon   = mioT ? (ROLE_ICONS[mioT.ruolo]||'') : '';
+
+    const braniPills = s.brani.map(b =>
+      b.youtube
+        ? `<a class="brano-pill has-yt" href="${esc(b.youtube)}" target="_blank" rel="noopener">
+             <i class="fa-brands fa-youtube"></i> ${esc(b.titolo)} <span class="tona">${esc(b.tonalita)}</span>
+           </a>`
+        : `<span class="brano-pill">${esc(b.titolo)} <span class="tona">${esc(b.tonalita)}</span></span>`
+    ).join('');
+
+    html += `
+      <div class="mio-card${i===0?' prossimo':''}">
+        <div class="mio-top">
+          <div class="mio-date">
+            <div class="num">${d.getDate()}</div>
+            <div class="mon">${mon(d)}</div>
+          </div>
+          <div class="mio-info">
+            <div class="mio-giornata">${esc(s.giornata)}</div>
+            <span class="mio-ruolo-chip chip-flat-${grp}">${icon} ${esc(mioT?.ruolo||'')}</span>
+          </div>
+          <div class="mio-countdown">
+            <div class="days">${diff===0?'!':diff}</div>
+            <div class="days-label">${dLabel}</div>
+          </div>
+        </div>
+        ${s.brani.length?`<div class="mio-brani">${braniPills}</div>`:''}
+      </div>`;
+  });
+  el.innerHTML = html;
+}
+
+// ── VIEW 3: SCALETTA ─────────────────────────
+// Mostra la scaletta del PRIMO servizio che ha brani,
+// non necessariamente il primo cronologico.
+function renderScaletta() {
+  const el = document.getElementById('scaletta-content');
+
+  // Cerca il primo con brani
+  const primoConBrani = servizi.find(s => s.brani && s.brani.length > 0);
+
+  if (!primoConBrani) {
+    el.innerHTML = emptyState('fa-music', 'Nessuna scaletta ancora disponibile');
+    return;
+  }
+
+  // Se non coincide con il primo servizio, avvisa
+  const isPrimoAssoluto = servizi[0] && primoConBrani.data === servizi[0].data;
+  const warningHtml = !isPrimoAssoluto
+    ? `<div class="scaletta-warning">
+         <i class="fa-solid fa-triangle-exclamation"></i>
+         Il prossimo servizio non ha ancora una scaletta.
+       </div>`
+    : '';
+
+  const playlistUrl = getScalettaYouTubeUrl(primoConBrani.brani);
+
+  el.innerHTML = `
+    <div class="scaletta-header">
+      <div class="label">Scaletta</div>
+      <div class="giornata">${esc(primoConBrani.giornata)}</div>
+      <div class="data">${esc(primoConBrani.dataLabel)}</div>
+    </div>
+    ${warningHtml}
+    <div class="scaletta-card">
+      ${primoConBrani.brani.map((b, i) => `
+        <div class="sb-row">
+          <div class="sb-num">${i+1}</div>
+          <div class="sb-info">
+            <div class="sb-titolo">${esc(b.titolo)}</div>
+            <div class="sb-tona">Tonalità <strong>${esc(b.tonalita||'—')}</strong></div>
+          </div>
+          <div class="sb-badge">${esc(b.tonalita||'?')}</div>
+          <a class="yt-big${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
+            <i class="fa-brands fa-youtube"></i>
+          </a>
+        </div>`).join('')}
+    </div>
+    ${playlistUrl ? `<div class="apri-tutti-wrap">
+      <a class="apri-tutti-btn" href="${esc(playlistUrl)}" target="_blank" rel="noopener">
+        <i class="fa-brands fa-youtube"></i> Apri playlist su YouTube
+      </a>
+    </div>` : ''}`;
+}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function switchTab(el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(el.dataset.view).classList.add('active');
+  document.getElementById('content').scrollTop = 0;
+}
+
+function isMe(nome) {
+  return personaFilt && nome && nome.toUpperCase() === personaFilt.toUpperCase();
+}
+function fmt(s) {
+  // Capitalizza ogni parola — gestisce nomi composti (es. "MARCO ROSSI" → "Marco Rossi")
+  return s ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : '';
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function mon(d) {
+  return ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'][d.getMonth()];
+}
+function emptyState(icon, msg) {
+  return `<div class="empty"><div class="icon"><i class="fa-solid ${icon}"></i></div><p>${msg}</p></div>`;
+}
+
+function getYouTubeId(url) {
+  if (!url) return null;
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|(?:embed|v)\/))([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+function getScalettaYouTubeUrl(brani) {
+  if (!brani || !brani.length) return null;
+  const ids = brani.map(b => getYouTubeId(b.youtube)).filter(Boolean);
+  if (!ids.length) return null;
+  if (ids.length === 1) return 'https://www.youtube.com/watch?v=' + ids[0];
+  return 'https://www.youtube.com/watch_videos?video_ids=' + ids.join(',');
+}
+
+function apriTutti() {
+  const s = servizi.find(s => s.brani && s.brani.length);
+  if (!s) return;
+  const url = getScalettaYouTubeUrl(s.brani);
+  if (url) window.open(url, '_blank');
+}
+
+// ══════════════════════════════════════════════
+// BOTTOM SHEET — dettaglio evento
+// ══════════════════════════════════════════════
+let sheetServizio = null;
+
+function openSheet(idx) {
+  const s = servizi[idx];
+  if (!s) return;
+  sheetServizio = s;
+
+  // Header
+  document.getElementById('sh-giornata').textContent = s.giornata;
+  document.getElementById('sh-data').textContent     = s.dataLabel;
+
+  // Note
+  const nw = document.getElementById('sh-note-wrap');
+  const np = document.getElementById('sh-note');
+  if (s.note) { np.textContent = s.note; nw.style.display = 'flex'; }
+  else nw.style.display = 'none';
+
+  // Pulizia
+  const pw = document.getElementById('sh-pulizia-wrap');
+  const pp = document.getElementById('sh-pulizia');
+  if (s.pulizia) { pp.textContent = 'Pulizia palco: ' + s.pulizia; pw.style.display = 'flex'; }
+  else pw.style.display = 'none';
+
+  // Body: team + scaletta
+  const voci  = s.turni.filter(t => t.group === 'voci');
+  const band  = s.turni.filter(t => t.group === 'band');
+  const regia = s.turni.filter(t => t.group === 'regia');
+
+  const teamHtml = `
+    <div class="sheet-section-label">Team</div>
+    <div class="sheet-team-groups">
+      ${groupHtml(voci,  'voci',  'Voci')}
+      ${groupHtml(band,  'band',  'Band')}
+      ${groupHtml(regia, 'regia', 'Regia & Media')}
+    </div>`;
+
+  let scalettaHtml = '';
+  if (s.brani && s.brani.length) {
+    const sheetPlaylistUrl = getScalettaYouTubeUrl(s.brani);
+    scalettaHtml = `
+      <div class="sheet-section-label">Scaletta</div>
+      <div class="sheet-scaletta">
+        ${s.brani.map((b, i) => `
+          <div class="sheet-brano-row">
+            <div class="sheet-brano-num">${i+1}</div>
+            <div class="sheet-brano-info">
+              <div class="sheet-brano-titolo">${esc(b.titolo)}</div>
+              <div class="sheet-brano-tona">Tonalità <strong style="color:var(--indigo)">${esc(b.tonalita||'—')}</strong></div>
+            </div>
+            <div class="sheet-tona-badge">${esc(b.tonalita||'?')}</div>
+            <a class="yt-big${b.youtube?'':' disabled'}" href="${esc(b.youtube||'#')}" target="_blank" rel="noopener">
+              <i class="fa-brands fa-youtube"></i>
+            </a>
+          </div>`).join('')}
+      </div>
+      ${sheetPlaylistUrl ? `<a class="sheet-apri-tutti" href="${esc(sheetPlaylistUrl)}" target="_blank" rel="noopener">
+        <i class="fa-brands fa-youtube"></i> Apri playlist su YouTube
+      </a>` : ''}`;
+  } else {
+    scalettaHtml = `<div class="sheet-section-label" style="color:var(--txt3);margin-top:14px">Nessuna scaletta inserita</div>`;
+  }
+
+  document.getElementById('sh-body').innerHTML = teamHtml + scalettaHtml;
+
+  // Apri
+  document.getElementById('sheet-backdrop').classList.add('open');
+  document.getElementById('bottom-sheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function groupHtml(lista, grp, label) {
+  if (!lista.length) return '';
+  return `<div class="sheet-group">
+    <div class="sheet-group-label">${label}</div>
+    <div class="sheet-chips">
+      ${lista.map(t => {
+        const me   = isMe(t.persona);
+        const icon = ROLE_ICONS[t.ruolo] || '';
+        return `<span class="chip ${me ? 'chip-flat-me' : 'chip-flat-'+grp}">
+          ${icon} ${esc(fmt(t.persona))}
+          <span class="role-tag">${esc(t.ruolo)}</span>
+        </span>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function closeSheet() {
+  document.getElementById('sheet-backdrop').classList.remove('open');
+  document.getElementById('bottom-sheet').classList.remove('open');
+  document.body.style.overflow = '';
+  sheetServizio = null;
+}
+
+function apriTuttiSheet() {
+  if (!sheetServizio) return;
+  const url = getScalettaYouTubeUrl(sheetServizio.brani);
+  if (url) window.open(url, '_blank');
+}
+
+// ══════════════════════════════════════════════
+// WHATSAPP SHARE — genera messaggio formattato
+// ══════════════════════════════════════════════
+function condividiWhatsApp(servizioOverride) {
+  const s = servizioOverride || (sheetServizio) || (servizi && servizi[0]);
+  if (!s) return;
+
+  const GRUPPO_LABEL = { voci: '🎤 Voci', band: '🎸 Band', regia: '🎬 Regia & Media' };
+
+  // Header evento
+  let msg = `🎵 *Turni Sounds*\n\n`;
+  msg += `📅 *${esc(s.giornata)} — ${esc(s.dataLabel)}*\n\n`;
+
+  // Team raggruppato
+  const gruppi = { voci: [], band: [], regia: [] };
+  (s.turni || []).forEach(t => { if (gruppi[t.group]) gruppi[t.group].push(fmt(t.persona)); });
+  ['voci', 'band', 'regia'].forEach(g => {
+    if (gruppi[g].length) msg += `${GRUPPO_LABEL[g]}: ${gruppi[g].join(', ')}\n`;
+  });
+
+  // Note e pulizia
+  if (s.note)    msg += `\n📌 _${s.note}_\n`;
+  if (s.pulizia) msg += `🧹 Pulizia palco: ${s.pulizia}\n`;
+
+  // Scaletta
+  if (s.brani && s.brani.length) {
+    msg += `\n🎶 *Scaletta:*\n`;
+    s.brani.forEach((b, i) => {
+      const tona = b.tonalita ? ` - ${b.tonalita}` : '';
+      msg += `${i + 1}. ${b.titolo}${tona}\n`;
+    });
+  }
+
+  // Link e invito
+  msg += `\n🔗 https://tinyurl.com/soundstorino`;
+  msg += `\n\n_Confermate con 👍_`;
+
+  const encoded = encodeURIComponent(msg);
+  window.open(`https://wa.me/?text=${encoded}`, '_blank');
+}
+
+// Swipe-down per chiudere il bottom sheet
+(function() {
+  let startY = 0;
+  const sheet = document.getElementById('bottom-sheet');
+  sheet.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, { passive: true });
+  sheet.addEventListener('touchend', e => {
+    if (e.changedTouches[0].clientY - startY > 80) closeSheet();
+  }, { passive: true });
+})();
+</script>
+</body>
+</html>
