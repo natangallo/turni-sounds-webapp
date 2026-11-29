@@ -1,0 +1,123 @@
+{
+  "id": "3jtbBfcxmuY3W3QP",
+  "name": "Turni Sounds - WF3: Reminder Pre-Servizio",
+  "active": false,
+  "nodes": [
+    {
+      "id": "cron-daily",
+      "name": "Ogni Giorno 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "parameters": {
+        "rule": {
+          "interval": [{"expression": "0 8 * * *", "field": "cronExpression"}]
+        }
+      }
+    },
+    {
+      "id": "fetch-prossimi",
+      "name": "Fetch Servizi Prossimi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [320, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec",
+        "sendQuery": true,
+        "queryParameters": {"parameters": [{"name": "action", "value": "getServiziJSON"}]},
+        "options": {}
+      }
+    },
+    {
+      "id": "fetch-contatti-rem",
+      "name": "Fetch Contatti Reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [320, 460],
+      "parameters": {
+        "method": "GET",
+        "url": "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec",
+        "sendQuery": true,
+        "queryParameters": {"parameters": [{"name": "action", "value": "getContatti"}]},
+        "options": {}
+      }
+    },
+    {
+      "id": "filter-tra2giorni",
+      "name": "Filtra Servizi Tra 2 Giorni",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [560, 380],
+      "parameters": {
+        "jsCode": "const servizi = $('Fetch Servizi Prossimi').item.json;\nconst contatti = $('Fetch Contatti Reminder').item.json;\n\nconst oggi = new Date();\nconst tra2 = new Date(oggi.getTime() + 2 * 24 * 60 * 60 * 1000);\nconst target = tra2.toISOString().split('T')[0];\n\nconst contattiMap = {};\nfor (const c of (contatti || [])) {\n  if (c.NOTIFICHE === 'SI' && c.TELEFONO) {\n    contattiMap[(c.NOME || '').toUpperCase().trim()] = c;\n  }\n}\n\nconst output = [];\nfor (const s of (Array.isArray(servizi) ? servizi : [])) {\n  const dataIso = s.data_iso || s.data;\n  if (!dataIso || !dataIso.startsWith(target)) continue;\n  const gruppi = ['voci', 'band', 'regia'];\n  for (const g of gruppi) {\n    if (!Array.isArray(s[g])) continue;\n    for (const nome of s[g]) {\n      const key = nome.toUpperCase().trim();\n      if (!contattiMap[key]) continue;\n      let scaletta = '';\n      if (Array.isArray(s.brani) && s.brani.length) {\n        scaletta = '\\n\\n🎶 *Scaletta*:\\n' + s.brani.map((b,i) => `${i+1}. ${b.titolo || b}${b.tonalita ? ' (' + b.tonalita + ')' : ''}`).join('\\n');\n      }\n      const msg = `🔔 *Reminder Turno Domani!*\\n\\nCiao ${nome}! 👋\\nDomani hai il turno di *${g}* per il servizio di Sounds Torino.\\n📅 ${s.data} ${scaletta}\\n\\n👉 App: https://tinyurl.com/CALENDARIO-TURNI-SOUNDS`;\n      output.push({ json: { telefono: contattiMap[key].TELEFONO.replace(/[^0-9+]/g, ''), nome, messaggio: msg }});\n    }\n  }\n}\nreturn output.length ? output : [{ json: { skip: true } }];\n"
+      }
+    },
+    {
+      "id": "check-ha-destinatari",
+      "name": "Ci Sono Destinatari?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [780, 380],
+      "parameters": {
+        "conditions": {"boolean": [{"value1": "={{ !$json.skip }}", "value2": true}]}
+      }
+    },
+    {
+      "id": "send-reminder-wa",
+      "name": "Invia Reminder WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1000, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "http://10.10.30.108:8080/message/sendText/sounds-torino",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "apikey", "value": "4F07E43CB4C7-4923-9F3B-4F9BD0B54E72"},
+            {"name": "Content-Type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": "={{ JSON.stringify({ number: $json.telefono, text: $json.messaggio }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "noop-no-servizi",
+      "name": "Nessun Servizio Domani",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1000, 460],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Ogni Giorno 9:00": {
+      "main": [[
+        {"index": 0, "node": "Fetch Servizi Prossimi", "type": "main"},
+        {"index": 0, "node": "Fetch Contatti Reminder", "type": "main"}
+      ]]
+    },
+    "Fetch Servizi Prossimi": {"main": [[{"index": 0, "node": "Filtra Servizi Tra 2 Giorni", "type": "main"}]]},
+    "Fetch Contatti Reminder": {"main": [[{"index": 0, "node": "Filtra Servizi Tra 2 Giorni", "type": "main"}]]},
+    "Filtra Servizi Tra 2 Giorni": {"main": [[{"index": 0, "node": "Ci Sono Destinatari?", "type": "main"}]]},
+    "Ci Sono Destinatari?": {
+      "main": [
+        [{"index": 0, "node": "Invia Reminder WhatsApp", "type": "main"}],
+        [{"index": 0, "node": "Nessun Servizio Domani", "type": "main"}]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "exportedAt": "2026-11-29",
+    "note": "INACTIVE — attende numero WA dedicato sounds-torino. Istanza già aggiornata nel JSON (sounds-torino). Da attivare quando numero pronto."
+  }
+}

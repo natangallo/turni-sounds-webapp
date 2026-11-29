@@ -1,0 +1,43 @@
+{
+  "id": "AeYAwOK0xHoAE1LS",
+  "name": "Turni Sounds - WF0: GAS Keep-Alive",
+  "active": false,
+  "nodes": [
+    {
+      "id": "schedule-node",
+      "name": "Ogni 14 minuti",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300],
+      "parameters": {
+        "rule": {
+          "interval": [{"field": "minutes", "minutesInterval": 14}]
+        }
+      }
+    },
+    {
+      "id": "ping-node",
+      "name": "Ping GAS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec?action=getPersone",
+        "options": {
+          "redirect": {
+            "redirect": {"followRedirects": true, "maxRedirects": 5}
+          },
+          "timeout": 30000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ogni 14 minuti": {
+      "main": [[{"index": 0, "node": "Ping GAS", "type": "main"}]]
+    }
+  },
+  "settings": {"executionOrder": "v1"},
+  "meta": {"exportedAt": "2026-11-29", "n8nVersion": "current"}
+}

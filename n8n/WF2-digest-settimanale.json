@@ -1,0 +1,103 @@
+{
+  "id": "xfRXjlDAlMVKvXHD",
+  "name": "Turni Sounds - WF2: Digest Settimanale",
+  "active": false,
+  "nodes": [
+    {
+      "id": "cron-giovedi",
+      "name": "Ogni Giovedì 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "parameters": {
+        "rule": {
+          "interval": [{"expression": "0 17 * * 4", "field": "cronExpression"}]
+        }
+      }
+    },
+    {
+      "id": "fetch-servizi-all",
+      "name": "Fetch Tutti i Servizi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [320, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{"name": "action", "value": "getServiziJSON"}]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fetch-contatti-all",
+      "name": "Fetch Contatti",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [320, 460],
+      "parameters": {
+        "method": "GET",
+        "url": "https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{"name": "action", "value": "getContatti"}]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "build-digest",
+      "name": "Build Digest per Persona",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [560, 380],
+      "parameters": {
+        "jsCode": "const servizi = $('Fetch Tutti i Servizi').item.json;\nconst contatti = $('Fetch Contatti').item.json;\n\nconst oggi = new Date();\nconst tra30giorni = new Date(oggi.getTime() + 30 * 24 * 60 * 60 * 1000);\n\nconst contattiMap = {};\nfor (const c of (contatti || [])) {\n  if (c.NOTIFICHE === 'SI' && c.TELEFONO) {\n    contattiMap[(c.NOME || '').toUpperCase().trim()] = c;\n  }\n}\n\nconst perPersona = {};\nfor (const s of (Array.isArray(servizi) ? servizi : [])) {\n  const dataServizio = new Date(s.data_iso || s.data);\n  if (isNaN(dataServizio) || dataServizio < oggi || dataServizio > tra30giorni) continue;\n  const gruppi = ['voci', 'band', 'regia'];\n  for (const g of gruppi) {\n    if (!Array.isArray(s[g])) continue;\n    for (const nome of s[g]) {\n      const key = nome.toUpperCase().trim();\n      if (!contattiMap[key]) continue;\n      if (!perPersona[key]) perPersona[key] = { nome, contatto: contattiMap[key], turni: [] };\n      perPersona[key].turni.push({ data: s.data, ruolo: g, brani: s.brani || [] });\n    }\n  }\n}\n\nconst output = [];\nfor (const [, persona] of Object.entries(perPersona)) {\n  if (!persona.turni.length) continue;\n  let msg = `📅 *Riepilogo turni — ${persona.nome}*\\n\\n`;\n  msg += `Ecco i tuoi prossimi ${persona.turni.length} turni:\\n\\n`;\n  for (const t of persona.turni) {\n    msg += `🎵 *${t.data}* (${t.ruolo})\\n`;\n    if (t.brani.length) msg += `   Scaletta: ${t.brani.slice(0,3).map(b=>b.titolo||b).join(', ')}${t.brani.length>3?'...':''}\\n`;\n    msg += '\\n';\n  }\n  msg += `👉 App: https://tinyurl.com/CALENDARIO-TURNI-SOUNDS`;\n  output.push({ json: { telefono: persona.contatto.TELEFONO.replace(/[^0-9+]/g, ''), nome: persona.nome, messaggio: msg }});\n}\nreturn output;\n"
+      }
+    },
+    {
+      "id": "send-digest-wa",
+      "name": "Invia Digest WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [780, 380],
+      "parameters": {
+        "method": "POST",
+        "url": "http://10.10.30.108:8080/message/sendText/sounds-torino",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "apikey", "value": "4F07E43CB4C7-4923-9F3B-4F9BD0B54E72"},
+            {"name": "Content-Type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": "={{ JSON.stringify({ number: $json.telefono, text: $json.messaggio }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Ogni Giovedì 18:00": {
+      "main": [[
+        {"index": 0, "node": "Fetch Tutti i Servizi", "type": "main"},
+        {"index": 0, "node": "Fetch Contatti", "type": "main"}
+      ]]
+    },
+    "Fetch Tutti i Servizi": {"main": [[{"index": 0, "node": "Build Digest per Persona", "type": "main"}]]},
+    "Fetch Contatti": {"main": [[{"index": 0, "node": "Build Digest per Persona", "type": "main"}]]},
+    "Build Digest per Persona": {"main": [[{"index": 0, "node": "Invia Digest WhatsApp", "type": "main"}]]}
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "exportedAt": "2026-11-29",
+    "note": "INACTIVE — attende numero WA dedicato sounds-torino. Aggiornare istanza Evolution API da 'whatsapp' a 'sounds-torino' prima di attivare."
+  }
+}

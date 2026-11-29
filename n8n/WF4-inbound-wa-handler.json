@@ -1,0 +1,42 @@
+{
+  "id": "cmeLaYrTABrJ1IM8",
+  "name": "Turni Sounds - WF4: Inbound WhatsApp Handler",
+  "active": false,
+  "nodes": [
+    {
+      "id": "wa-webhook-inbound",
+      "name": "Webhook Inbound WA",
+      "webhookId": "26a26158-9d6d-4723-ace3-e491dfbafa63",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "turni-sounds-wa-inbound",
+        "options": {}
+      }
+    },
+    {
+      "id": "process-and-reply",
+      "name": "Process & Reply WA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 300],
+      "parameters": {
+        "jsCode": "const EVO_URL = 'http://10.10.30.108:8080';\nconst EVO_KEY = '4F07E43CB4C7-4923-9F3B-4F9BD0B54E72';\nconst EVO_INSTANCE = 'sounds-torino';\nconst gasUrl = 'https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec';\n\nconst evtBody = $json.body || {};\nconst data = evtBody.data || {};\nconst key = data.key || {};\nconst msg = data.message || {};\n\nconst phone = (key.remoteJid || '').replace(/:\\d+@/, '@');\nconst pushName = data.pushName || 'ciao';\nconst testo = (msg.conversation || msg.extendedTextMessage?.text || '').toLowerCase().trim();\n\nconst sendWA = async (number, text) => {\n  await $http.post(`${EVO_URL}/message/sendText/${EVO_INSTANCE}`, { number, text }, {\n    headers: { apikey: EVO_KEY, 'Content-Type': 'application/json' }\n  });\n};\n\nif (testo.includes('quando') || testo.includes('turni') || testo.includes('suono')) {\n  const res = await $http.get(`${gasUrl}?action=getServiziJSON`);\n  const servizi = Array.isArray(res.data) ? res.data.slice(0,4) : [];\n  let reply = `📅 *Prossimi servizi Sounds Torino*\\n\\n`;\n  if (!servizi.length) {\n    reply += 'Nessun servizio trovato al momento.';\n  } else {\n    for (const s of servizi) {\n      reply += `🎵 *${s.data}*\\n`;\n      if (Array.isArray(s.brani) && s.brani.length) {\n        reply += `   ${s.brani.slice(0,2).map(b=>b.titolo||b).join(' · ')}\\n`;\n      }\n    }\n  }\n  reply += `\\n👉 App: https://tinyurl.com/CALENDARIO-TURNI-SOUNDS`;\n  await sendWA(phone, reply);\n  return [{ json: { intent: 'turni', phone, reply }}];\n}\n\nif (testo.includes('scaletta') || testo.includes('brani')) {\n  const res = await $http.get(`${gasUrl}?action=getServiziJSON`);\n  const servizi = Array.isArray(res.data) ? res.data : [];\n  const prossimo = servizi.find(s => Array.isArray(s.brani) && s.brani.length > 0);\n  let reply;\n  if (!prossimo) {\n    reply = `Ciao ${pushName}! Non c'è ancora una scaletta disponibile.\\n👉 App: https://tinyurl.com/CALENDARIO-TURNI-SOUNDS`;\n  } else {\n    reply = `🎸 *Scaletta — ${prossimo.data}*\\n\\n`;\n    reply += prossimo.brani.map((b,i) => `${i+1}. ${b.titolo||b}${b.tonalita ? ' (' + b.tonalita + ')' : ''}`).join('\\n');\n    reply += `\\n\\n👉 App: https://tinyurl.com/CALENDARIO-TURNI-SOUNDS`;\n  }\n  await sendWA(phone, reply);\n  return [{ json: { intent: 'scaletta', phone, reply }}];\n}\n\nconst helpMsg = `🎸 *Turni Sounds Bot*\\n\\nComandi:\\n• *quando suono?* — prossimi turni\\n• *scaletta* — scaletta prossimo servizio\\n\\n👉 App: https://tinyurl.com/CALENDARIO-TURNI-SOUNDS`;\nawait sendWA(phone, helpMsg);\nreturn [{ json: { intent: 'help', phone }}];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Inbound WA": {"main": [[{"index": 0, "node": "Process & Reply WA", "type": "main"}]]}
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "exportedAt": "2026-11-29",
+    "note": "INACTIVE — attende numero WA dedicato sounds-torino. Webhook path: turni-sounds-wa-inbound. Istanza già aggiornata nel JSON (sounds-torino)."
+  }
+}

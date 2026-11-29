@@ -1,0 +1,58 @@
+{
+  "id": "RK5tJnEAFsGf1Cbk",
+  "name": "Turni Sounds - UTILITY: Fetch WA Groups",
+  "active": false,
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "parameters": {}
+    },
+    {
+      "id": "fetch-groups",
+      "name": "Fetch All WA Groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [320, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "http://10.10.30.108:8080/group/fetchAllGroups/whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{"name": "apikey", "value": "4F07E43CB4C7-4923-9F3B-4F9BD0B54E72"}]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{"name": "getParticipants", "value": "false"}]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "filter-sounds",
+      "name": "Filter Sounds Groups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [540, 300],
+      "parameters": {
+        "jsCode": "const groups = Array.isArray($input.first().json) ? $input.first().json : [];\nreturn groups.map(g => ({ json: {\n  id: g.id || g.groupJid || '',\n  name: g.subject || g.name || '',\n  size: g.size || 0,\n  isCommunity: !!(g.isCommunity)\n}}));\n"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {"main": [[{"index": 0, "node": "Fetch All WA Groups", "type": "main"}]]},
+    "Fetch All WA Groups": {"main": [[{"index": 0, "node": "Filter Sounds Groups", "type": "main"}]]}
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "exportedAt": "2026-11-29",
+    "note": "UTILITY manuale — eseguire per recuperare i group JID del gruppo Sounds Torino su Evolution API istanza 'whatsapp' (Natan). Usare l'ID trovato per configurare il webhook n8n."
+  }
+}
