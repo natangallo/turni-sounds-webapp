@@ -177,7 +177,8 @@ html, body {
   width: 36px; height: 36px; border-radius: var(--radius-sm);
   background: #000000; color: #ffffff;
   display: flex; align-items: center; justify-content: center;
-  font-size: 18px; flex-shrink: 0;
+  font-size: 17px; font-weight: 900; letter-spacing: -1px;
+  flex-shrink: 0;
   box-shadow: none; border: 1px solid rgba(255,255,255,.15);
 }
 [data-theme="dark"] .logo-mark {
@@ -294,6 +295,38 @@ html, body {
 [data-theme="dark"] .chip-flat-me { background: #ffffff; color: #000000; border: 1px solid #ffffff; }
 @media (prefers-color-scheme: dark) {
   [data-theme="auto"] .chip-flat-me { background: #ffffff; color: #000000; border: 1px solid #ffffff; }
+}
+
+/* ── TEAM ROW: lista verticale ordinata ── */
+.team-list { display: flex; flex-direction: column; gap: 0; }
+.team-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px; border-radius: 9px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: -0.2px;
+}
+.team-row + .team-row { margin-top: 4px; }
+.team-row .tr-emoji { font-size: 14px; flex-shrink: 0; width: 20px; text-align: center; }
+.team-row .tr-name  { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-row .tr-role  {
+  font-size: 9px; font-weight: 700; opacity: .55;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  flex-shrink: 0; text-align: right;
+}
+/* su sfondo scuro (card-featured dark) */
+.tr-voci  { background: rgba(216,27,96,.20);  color: #fce7f3; }
+.tr-band  { background: rgba(2,132,199,.20);  color: #e0f2fe; }
+.tr-regia { background: rgba(217,119,6,.20);  color: #fef3c7; }
+.tr-me    { background: #ffffff; color: #000000; font-weight: 900; }
+/* overrides in light mode */
+[data-theme="light"] .tr-voci  { background: var(--voci-lt);  color: var(--voci); }
+[data-theme="light"] .tr-band  { background: var(--band-lt);  color: var(--band); }
+[data-theme="light"] .tr-regia { background: var(--regia-lt); color: var(--regia); }
+[data-theme="light"] .tr-me    { background: #000000; color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .tr-voci  { background: rgba(216,27,96,.20);  color: #fce7f3; }
+  [data-theme="auto"] .tr-band  { background: rgba(2,132,199,.20);  color: #e0f2fe; }
+  [data-theme="auto"] .tr-regia { background: rgba(217,119,6,.20);  color: #fef3c7; }
+  [data-theme="auto"] .tr-me    { background: #ffffff; color: #000000; }
 }
 
 /* ══════════════════════════════════════════
@@ -1035,20 +1068,40 @@ html, body {
 [data-theme="light"] .home-card-datepill .num { color: var(--txt); }
 [data-theme="light"] .home-card-datepill .mon { color: var(--txt3); opacity: 1; }
 
+/* ══ Dark mode hero card ══ */
+[data-theme="dark"] .card-featured {
+  background: #27272a;
+  border-color: rgba(255,255,255,.08);
+}
+[data-theme="dark"] .card-featured .cf-date-pill {
+  background: #3f3f46;
+  border-color: rgba(255,255,255,.12);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .card-featured { background: #27272a; border-color: rgba(255,255,255,.08); }
+  [data-theme="auto"] .card-featured .cf-date-pill { background: #3f3f46; border-color: rgba(255,255,255,.12); }
+}
+
+/* ══ Light mode team-row overrides (card featured chiara) ══ */
+[data-theme="light"] .card-featured .tr-voci  { background: var(--voci-lt);  color: var(--voci); }
+[data-theme="light"] .card-featured .tr-band  { background: var(--band-lt);  color: var(--band); }
+[data-theme="light"] .card-featured .tr-regia { background: var(--regia-lt); color: var(--regia); }
+[data-theme="light"] .card-featured .tr-me    { background: #000; color: #fff; }
+
 </style>
 
 </head>
 <body>
 
 <div id="loading">
-  <div class="load-logo">🎵</div>
+  <div class="load-logo" style="font-family:'Montserrat',sans-serif;font-weight:900;font-size:26px;letter-spacing:-1px">S</div>
   <div class="load-text">Carico i turni…</div>
   <div class="load-hint" style="color:var(--muted);font-size:11px;margin-top:12px;opacity:.7">La prima apertura può richiedere ~30 secondi</div>
 </div>
 
 <div id="app">
   <div id="header">
-    <div class="logo-mark">🎵</div>
+    <div class="logo-mark">S</div>
     <div class="header-text">
       <h1>Turni Sounds</h1>
       <p id="last-update">Sounds Torino</p>
@@ -1375,6 +1428,7 @@ function renderHome() {
               ? `<a class="home-yt-btn" href="${esc(b.youtube)}" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i></a>`
               : `<span class="home-yt-btn disabled"><i class="fa-brands fa-youtube"></i></span>`}
           </div>`).join('')}
+        ${(() => { const pu = getScalettaYouTubeUrl(prossimo.brani); return pu ? `<div style="margin-top:12px"><a class="apri-tutti-btn" href="${esc(pu)}" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i> Apri playlist su YouTube</a></div>` : ''; })()}
       </div>` : '';
 
     html += `<div class="home-prossimo-card" onclick="openSheet(${servizi.indexOf(prossimo)})">
@@ -1661,16 +1715,18 @@ function cardFeatured(s) {
   const renderGroup = (lista, grp, label) => !lista.length ? '' : `
     <div class="group-block">
       <div class="group-label">${label}</div>
-      <div class="chips-wrap">${lista.map(t => {
+      <div class="team-list">${lista.map(t => {
         const me = isMe(t.persona);
         const icon = ROLE_ICONS[t.ruolo] || '';
-        return `<span class="chip ${me ? 'chip-me' : 'chip-'+grp}">
-          ${icon}${esc(fmt(t.persona))}
-          <span class="role-tag">${esc(t.ruolo)}</span>
-        </span>`;
+        return `<div class="team-row ${me ? 'tr-me' : 'tr-'+grp}">
+          <span class="tr-emoji">${icon}</span>
+          <span class="tr-name">${esc(fmt(t.persona))}</span>
+          <span class="tr-role">${esc(t.ruolo)}</span>
+        </div>`;
       }).join('')}</div>
     </div>`;
 
+  const cfPlaylistUrl = getScalettaYouTubeUrl(s.brani);
   const braniHtml = !s.brani.length ? '' : `
     <div class="cf-brani">
       <div class="brani-title"><i class="fa-solid fa-list-ol"></i> Scaletta</div>
@@ -1686,6 +1742,10 @@ function cardFeatured(s) {
             <i class="fa-brands fa-youtube"></i>
           </a>
         </div>`).join('')}
+      ${cfPlaylistUrl ? `<div style="margin-top:12px">
+        <a class="apri-tutti-btn" href="${esc(cfPlaylistUrl)}" target="_blank" rel="noopener">
+          <i class="fa-brands fa-youtube"></i> Apri playlist su YouTube
+        </a></div>` : ''}
     </div>`;
 
   return `
@@ -1733,6 +1793,7 @@ function cardMini(s) {
         <div class="mini-data">${esc(s.dataLabel)}</div>
         <div class="mini-chips">${teamHtml}</div>
       </div>
+      <i class="fa-solid fa-chevron-right" style="color:var(--txt3);font-size:12px;align-self:center;flex-shrink:0"></i>
     </div>`;
 }
 
