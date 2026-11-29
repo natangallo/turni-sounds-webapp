@@ -411,7 +411,9 @@ function getStorico(persona) {
 }
 
 /**
- * Lista univoca di persone nei prossimi 3 mesi (per il selettore nome).
+ * Lista univoca di persone presenti in QUALSIASI tab mensile dell'anno corrente
+ * e dell'anno precedente (per il selettore nome).
+ * Nessun filtro data: chi è mai stato programmato appare sempre nel dropdown.
  * Usa CacheService (TTL 5 min).
  */
 function getPersone() {
@@ -419,25 +421,25 @@ function getPersone() {
   const cached = cache.get('persone_json');
   if (cached) return JSON.parse(cached);
 
-  const persone = new Set();
-  const oggi    = new Date(); oggi.setHours(0,0,0,0);
-  const limite  = new Date(oggi); limite.setMonth(limite.getMonth() + 3);
+  const persone  = new Set();
+  const annoCorr = new Date().getFullYear();
 
   SpreadsheetApp.openById(SPREADSHEET_ID).getSheets().forEach(foglio => {
     const nomeMese = foglio.getName().trim().toUpperCase();
     if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
     try {
+      // Leggi l'anno dal tab (cella C1); accetta anno corrente e precedente
       const header = foglio.getRange(1,1,1,3).getValues()[0];
-      const anno   = parseInt(header[2]) || new Date().getFullYear();
-      const meseIndex = getMeseIndex(nomeMese);
+      const anno   = parseInt(header[2]) || annoCorr;
+      if (anno < annoCorr - 1) return; // ignora tab di anni molto passati
+
       const cols = rilevaColonne(foglio);
+      if (foglio.getLastRow() < 5) return;
       const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
 
       dati.forEach(riga => {
         const giorno = parseInt(riga[1]);
         if (!giorno || isNaN(giorno)) return;
-        const data = new Date(anno, meseIndex, giorno);
-        if (data < oggi || data > limite) return;
         cols.ruoliCols.forEach(r => {
           const p = (riga[r.col] || '').trim();
           if (p) persone.add(p.toUpperCase());
