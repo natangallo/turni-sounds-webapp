@@ -119,9 +119,24 @@ function doGet(e) {
   }
 
   // Nessun action → redirect a GitHub Pages (preserva il TinyURL)
+  // ⚠️ Viewport meta tag obbligatorio: senza, mobile browser usa larghezza desktop → tutto minuscolo
   return HtmlService.createHtmlOutput(
+    '<!DOCTYPE html><html><head>' +
+    '<meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta http-equiv="refresh" content="0;url=https://natangallo.github.io/turni-sounds-webapp/">' +
-    '<p style="font-family:sans-serif;color:#666;padding:20px">Reindirizzamento in corso…</p>'
+    '<title>Turni Sounds</title>' +
+    '<style>*{margin:0;padding:0;box-sizing:border-box}' +
+    'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
+    'background:#000;color:#fff;display:flex;flex-direction:column;' +
+    'align-items:center;justify-content:center;height:100vh;gap:14px;text-align:center}' +
+    '.icon{font-size:48px;animation:pulse 1.4s ease-in-out infinite}' +
+    'p{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.7}' +
+    '@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}' +
+    '</style></head><body>' +
+    '<div class="icon">🎵</div>' +
+    '<p>Reindirizzamento…</p>' +
+    '</body></html>'
   ).setTitle('Turni Sounds');
 }
 
