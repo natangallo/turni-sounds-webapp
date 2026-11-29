@@ -720,7 +720,8 @@ html, body {
   font-size: 26px; box-shadow: none; border: 1px solid rgba(255,255,255,.15);
   animation: pulse 1.4s ease-in-out infinite;
 }
-[data-theme="dark"] .load-logo { background: #ffffff; color: #000000; border: none; }
+[data-theme="dark"]  .load-logo { background: #ffffff; color: #000000; border: none; }
+[data-theme="light"] .load-logo { background: #ffffff; color: #000000; border: 1px solid rgba(0,0,0,.12); }
 @media (prefers-color-scheme: dark) {
   [data-theme="auto"] .load-logo { background: #ffffff; color: #000000; border: none; }
 }
@@ -960,6 +961,74 @@ html, body {
 }
 .rep-yt:active { transform: scale(.93); opacity: .9; }
 .rep-yt.disabled { background: var(--bg2); color: var(--txt3); pointer-events: none; }
+
+/* ══════════════════════════════════════════
+   LIGHT MODE — override elementi hardcoded neri
+   (card-featured, scaletta-header, sheet-header)
+   In dark mode già invertiti correttamente.
+   checkTimeBasedTheme() setta data-theme="light"
+   di giorno → queste regole si applicano.
+══════════════════════════════════════════ */
+
+/* Card featured (hero card eventi) */
+[data-theme="light"] .card-featured {
+  background: var(--surface);
+  color: var(--txt);
+  border-color: var(--border-dark);
+  box-shadow: 0 4px 20px rgba(0,0,0,.08);
+}
+[data-theme="light"] .card-featured .cf-date-pill {
+  background: var(--bg2);
+  border-color: var(--border);
+}
+[data-theme="light"] .card-featured .cf-date-pill .num { color: var(--txt); }
+[data-theme="light"] .card-featured .cf-date-pill .mon { color: var(--txt3); }
+[data-theme="light"] .card-featured .cf-info .label-next { color: var(--txt3); }
+[data-theme="light"] .card-featured .cf-info .giornata   { color: var(--txt); }
+[data-theme="light"] .card-featured .cf-info .data-txt   { color: var(--txt2); }
+[data-theme="light"] .card-featured .group-label { color: var(--txt3); }
+[data-theme="light"] .card-featured .chip-voci  { background: var(--voci-lt);  color: var(--voci);  border-color: var(--voci-border); }
+[data-theme="light"] .card-featured .chip-band  { background: var(--band-lt);  color: var(--band);  border-color: var(--band-border); }
+[data-theme="light"] .card-featured .chip-regia { background: var(--regia-lt); color: var(--regia); border-color: var(--regia-border); }
+[data-theme="light"] .card-featured .chip-me    { background: #000; color: #fff; border-color: #000; }
+[data-theme="light"] .card-featured .cf-note    { background: var(--bg2); border-color: var(--border); color: var(--txt2); }
+[data-theme="light"] .card-featured .cf-note i  { color: var(--txt3); }
+[data-theme="light"] .card-featured .cf-pulizia { background: var(--regia-lt); border-color: var(--regia-border); color: var(--txt2); }
+[data-theme="light"] .card-featured .cf-pulizia i { color: var(--regia); }
+[data-theme="light"] .card-featured .cf-pulizia strong { color: var(--regia); }
+[data-theme="light"] .card-featured .cf-brani   { background: var(--surface2); border-color: var(--border); }
+[data-theme="light"] .card-featured .brano-titolo { color: var(--txt); }
+[data-theme="light"] .card-featured .brano-tona   { color: var(--txt3); }
+[data-theme="light"] .card-featured .tona-badge   { background: var(--bg2); color: var(--txt); border-color: var(--border); }
+
+/* Scaletta header */
+[data-theme="light"] .scaletta-header {
+  background: var(--surface);
+  border: 1px solid var(--border-dark);
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+[data-theme="light"] .scaletta-header .label   { color: var(--txt3); }
+[data-theme="light"] .scaletta-header .giornata { color: var(--txt); }
+[data-theme="light"] .scaletta-header .data     { color: var(--txt2); }
+
+/* Bottom sheet header */
+[data-theme="light"] .sheet-header {
+  background: var(--surface);
+  border-bottom-color: var(--border);
+}
+[data-theme="light"] .sheet-header .sh-label   { color: var(--txt3); }
+[data-theme="light"] .sheet-header .sh-giornata { color: var(--txt); }
+[data-theme="light"] .sheet-header .sh-data     { color: var(--txt2); }
+[data-theme="light"] .sheet-close { background: var(--bg2); color: var(--txt); border: 1px solid var(--border); }
+[data-theme="light"] .sheet-wa-btn { background: #25D366; }
+
+/* Home prossimo card datepill in light mode */
+[data-theme="light"] .home-card-datepill {
+  background: var(--bg2);
+  color: var(--txt);
+}
+[data-theme="light"] .home-card-datepill .num { color: var(--txt); }
+[data-theme="light"] .home-card-datepill .mon { color: var(--txt3); opacity: 1; }
 
 </style>
 
