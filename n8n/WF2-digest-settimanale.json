@@ -65,11 +65,11 @@
       "position": [780, 380],
       "parameters": {
         "method": "POST",
-        "url": "http://10.10.30.108:8080/message/sendText/sounds-torino",
+        "url": "{{EVO_API_URL}}/message/sendText/sounds-torino",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {"name": "apikey", "value": "4F07E43CB4C7-4923-9F3B-4F9BD0B54E72"},
+            {"name": "apikey", "value": "{{EVO_API_KEY}}"},
             {"name": "Content-Type", "value": "application/json"}
           ]
         },

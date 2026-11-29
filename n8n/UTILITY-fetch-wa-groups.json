@@ -19,10 +19,10 @@
       "position": [320, 300],
       "parameters": {
         "method": "GET",
-        "url": "http://10.10.30.108:8080/group/fetchAllGroups/whatsapp",
+        "url": "{{EVO_API_URL}}/group/fetchAllGroups/whatsapp",
         "sendHeaders": true,
         "headerParameters": {
-          "parameters": [{"name": "apikey", "value": "4F07E43CB4C7-4923-9F3B-4F9BD0B54E72"}]
+          "parameters": [{"name": "apikey", "value": "{{EVO_API_KEY}}"}]
         },
         "sendQuery": true,
         "queryParameters": {

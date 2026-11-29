@@ -69,8 +69,8 @@ const N8N_ONEDIT_WEBHOOK = 'https://n8n.resetonline.eu/webhook/turni-sounds-oned
 function doGet(e) {
   const params = (e && e.parameter) ? e.parameter : {};
 
-  // ?debug=1 → risponde con JSON diagnostico
-  if (params.debug === '1') {
+  // ?debug=1 → risponde con JSON diagnostico (protetto con token)
+  if (params.debug === '1' && params.token === 'ts2026diag') {
     return ContentService
       .createTextOutput(JSON.stringify(debugBrani(), null, 2))
       .setMimeType(ContentService.MimeType.JSON);
@@ -83,8 +83,8 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // ?action=getContatti → REST endpoint per n8n (tab CONTATTI)
-  if (params.action === 'getContatti') {
+  // ?action=getContatti → REST endpoint per n8n (tab CONTATTI) — protetto con token
+  if (params.action === 'getContatti' && params.token === 'ts2026api') {
     return ContentService
       .createTextOutput(JSON.stringify(getContatti()))
       .setMimeType(ContentService.MimeType.JSON);
