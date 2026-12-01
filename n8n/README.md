@@ -10,7 +10,8 @@ Evolution API: `http://10.10.30.108:8080`
 
 | File | ID n8n | Nome | Stato | Trigger | Note |
 |------|--------|------|-------|---------|------|
-| `WF0-keep-alive.json` | `AeYAwOK0xHoAE1LS` | GAS Keep-Alive | ✅ **ATTIVO** | Ogni 14 min | Evita cold start GAS (`active: true` dal 29/11/2026) |
+| `WF0-keep-alive.json` | `AeYAwOK0xHoAE1LS` | GAS Keep-Alive & Health Watchdog | ✅ **ATTIVO** | Ogni 14 min | Keep-alive + check `?action=health` con alert/recovery email (`Error Workflow` collegato) |
+| `WF5` (live su n8n) | `OeObYKoejgMGMvTM` | Calendar ICS Feed | ✅ **ATTIVO** | Webhook GET `/webhook/turni-sounds-ics` | Feed `text/calendar` RFC 5545 (`Sab 18-20`, `Dom 10-12`, infrasettimanali All-Day, filtro `?persona=`) |
 | `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | 🔴 INACTIVE | Giovedì 18:00 | Attende tab `CONTATTI` + numero WA `sounds-torino` |
 | `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Pre-Servizio | 🔴 INACTIVE | Ogni giorno 9:00 | Attende tab `CONTATTI` + numero WA `sounds-torino` |
 | `WF4-inbound-wa-handler.json` | `cmeLaYrTABrJ1IM8` | Inbound WA Handler | 🔴 INACTIVE | Webhook POST | Attende numero WA `sounds-torino` |
@@ -21,16 +22,28 @@ Evolution API: `http://10.10.30.108:8080`
 
 ---
 
-## WF0 — GAS Keep-Alive (attivo)
+## WF0 — GAS Keep-Alive & Health Watchdog (attivo)
 
-**Problema:** Il GAS va in sleep dopo ~15 min → cold start di 20-40 secondi al primo accesso.  
-**Soluzione:** Ping ogni 14 minuti su `?action=getPersone` per mantenere il container caldo.
+**Problema:** Il GAS va in sleep dopo ~15 min (cold start 20-40s) e serve monitoraggio continuo della disponibilità API/Sheet.  
+**Soluzione:** Check ogni 14 minuti su `?action=health` con validazione JSON (`ok`, `hasBraniDB`, `monthlyTabsCount`), anti-spam via staticData (alert su 2° errore HTTP consecutivo o 1° errore strutturale, re-alert max ogni 4h, notifica di ripristino) e invio email tramite Gmail OAuth2 su n8n.
 
 ```
-▶ Ogni 14 min → GET GAS ?action=getPersone
+▶ Ogni 14 min → GET GAS ?action=health → Analizza & Anti-Spam → IF notifica → Email Alert / Recovery
 ```
 
-**Stato attuale:** Attivo su n8n (`active: true`). Non disattivare.
+**Stato attuale:** Attivo su n8n (`active: true`, `errorWorkflow` collegato). Non disattivare.
+
+---
+
+## WF5 — Calendar ICS Feed (attivo)
+
+**Endpoint:** `GET https://n8n.resetonline.eu/webhook/turni-sounds-ics` (supporta `?persona=NOME` e `webcal://`)  
+**Problema:** `script.google.com` risponde con `302` e non consente `Content-Type: text/calendar`, bloccando le sottoscrizioni Apple/iOS Calendar (`webcal://`).  
+**Soluzione:** Webhook n8n che interroga `?action=getServizi` e genera un feed RFC 5545 valido (`VTIMEZONE Europe/Rome`, line folding 75 byte, UID deterministici) con orari segnaposto **Sabato 18:00–20:00**, **Domenica 10:00–12:00** e **All-Day** per eventi infrasettimanali, escludendo righe non-evento (`NO YOUS NIGHT`, `NESSUNO`, ecc.) e normalizzando varianti `*`/`?`/`/` sul parametro `?persona=`.
+
+```
+▶ Webhook GET /turni-sounds-ics → GET GAS ?action=getServizi → Build RFC5545 ICS → HTTP 200 text/calendar
+```
 
 ---
 

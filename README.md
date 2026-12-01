@@ -12,7 +12,7 @@ L'app separa il foglio di lavoro del team da una vista rapida mobile-first in so
 1. **Il responsabile compila i turni** su un Google Sheet (un tab per ogni mese + catalogo `DATABASE BRANI`)
 2. **Google Apps Script (`Code.gs`)** espone gli endpoint JSON in sola lettura (`spreadsheets.readonly`) con cache lato server
 3. **GitHub Pages (`docs/`)** serve la PWA statica (`HTML/CSS/JS` + Service Worker) che legge i dati via `fetch()`
-4. **n8n (`WF0`)** mantiene caldo il container GAS con un ping ogni 14 minuti per ridurre il cold start; altri workflow WhatsApp (`WF2`/`WF3`/`WF4`) restano predisposti per invii/bot su numero dedicato
+4. **n8n (`WF0` + `WF5`)** mantiene caldo e monitorato il backend GAS (`?action=health` ogni 14 min) ed espone il feed calendario `webcal://` / `.ics` (`WF5`); altri workflow WhatsApp (`WF2`/`WF3`/`WF4`) restano predisposti per invii/bot su numero dedicato
 
 ### Architettura
 
@@ -30,8 +30,8 @@ Google Apps Script — Code.gs (REST API + redirect HTML)
         │ fetch()                             │ ping ogni 14 min (WF0) + bot/digest
         │                                     │
 GitHub Pages — docs/                    n8n + Evolution API (n8n/)
-  ├── docs/index.html + styles.css + app.js └── WF0 attivo · WF2/3/4 in attesa numero dedicato
-  ├── docs/sw.js (cache versionata + bypass GAS)
+  ├── docs/index.html + styles.css + app.js ├── WF0 attivo (Keep-Alive + Health) · WF5 attivo (ICS Feed)
+  ├── docs/sw.js (cache v5 + bypass GAS/n8n)└── WF2/3/4 in attesa numero dedicato
   └── docs/manifest.json + docs/icons/
 ```
 
@@ -42,8 +42,8 @@ L'URL della Web App Google Apps Script, quando aperto senza parametri, esegue un
 ## Funzionalità (`docs/index.html`)
 
 ### 4 tab di navigazione
-- **Io (Dashboard personale)**: selezionato il proprio nome dal menu in alto (salvato in `localStorage`), mostra avatar iniziale, prossimi turni con countdown in giorni, gruppo/colleghi del prossimo servizio (`Con te`), statistiche rapide, link **"Apri playlist su YouTube"** e **Storico servizi** (ultimi 90 giorni, max 10 record via `?action=getStorico`).
-- **Eventi**: card principale del prossimo servizio con team raggruppato per fascia (**Voci** / **Band** / **Regia & Media**) e scaletta inline, seguita dalle card compatte degli eventi successivi; ogni card apre un **bottom sheet** con dettagli completi, note, pulizia palco e playlist YouTube.
+- **Io (Dashboard personale)**: selezionato il proprio nome dal menu in alto (salvato in `localStorage`), mostra avatar iniziale, prossimi turni con countdown in giorni, gruppo/colleghi del prossimo servizio (`Con te`), statistiche rapide, link **"Apri playlist su YouTube"**, card **Sincronizza calendario** (`webcal://` per Apple/iOS + copia URL `.ics` filtrato) e **Storico servizi** (ultimi 90 giorni, max 10 record via `?action=getStorico`).
+- **Eventi**: card principale del prossimo servizio con team raggruppato per fascia (**Voci** / **Band** / **Regia & Media**) e scaletta inline, seguita dalle card compatte degli eventi successivi; ogni card apre un **bottom sheet** con dettagli completi, note, pulizia palco, playlist YouTube e export calendario singolo (**Google Calendar** + file **`.ics`** con orari segnaposto `Sab 18–20` / `Dom 10–12` / infrasettimanali All-Day).
 - **Scaletta**: mostra la scaletta del primo servizio con brani inseriti (con avviso se il prossimo servizio cronologico non ha ancora una scaletta), tonalità, link YouTube per singolo brano e bottone **"Apri playlist su YouTube"**.
 - **Repertorio**: catalogo alfabetico completo letto da `DATABASE BRANI` (`?action=getRepertorio`) con barra di ricerca istantanea per titolo/tonalità e link YouTube.
 
