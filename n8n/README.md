@@ -113,8 +113,9 @@ Base URL: `https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCf
 | `?action=getContatti&token=...` | Tab `CONTATTI` — protetto con token (vuoto finché Samanta non crea il tab) |
 | `?action=getStorico&persona=NOME` | Storico turni persona (ultimi 90 giorni, max 10 record) |
 | `?action=getRepertorio` | Catalogo brani dal tab `DATABASE BRANI` |
+| `?action=health` | Health-check struttura foglio (nessun dato personale) |
 | `?debug=1&token=...` | JSON diagnostico completo — protetto con token |
 
 ---
 
-*Ultimo aggiornamento: 2026-12-01 — GAS deployment v51*
+*Ultimo aggiornamento: 2026-12-01 — GAS deployment v53*

@@ -24,13 +24,13 @@ Google Sheets (Single Source of Truth — sola lettura)
         │
         ▼ (spreadsheets.readonly + CacheService)
 Google Apps Script — Code.gs (REST API + redirect HTML)
-  ├── ?action=getServizi / getServiziJSON / getPersone / getStorico / getRepertorio
+  ├── ?action=getServizi / getServiziJSON / getPersone / getStorico / getRepertorio / health
   └── ?action=getContatti&token=... / ?debug=1&token=...
         ▲                                     ▲
         │ fetch()                             │ ping ogni 14 min (WF0) + bot/digest
         │                                     │
 GitHub Pages — docs/                    n8n + Evolution API (n8n/)
-  ├── docs/index.html (PWA 4 tab)         └── WF0 attivo · WF2/3/4 in attesa numero dedicato
+  ├── docs/index.html + styles.css + app.js └── WF0 attivo · WF2/3/4 in attesa numero dedicato
   ├── docs/sw.js (cache versionata + bypass GAS)
   └── docs/manifest.json + docs/icons/
 ```
@@ -67,6 +67,7 @@ Base URL: endpoint `/exec` del deployment Google Apps Script.
 | `?action=getPersone` | Lista univoca nomi dai tab mensili (anno corrente e precedente) | 300s | Pubblico |
 | `?action=getStorico&persona=NOME` | Storico servizi passati della persona (ultimi `90 gg`, max `10`) | — | Pubblico |
 | `?action=getRepertorio` | Catalogo completo brani da `DATABASE BRANI` | 600s | Pubblico |
+| `?action=health` | Health-check struttura foglio (nessun dato personale) | — | Pubblico |
 | `?action=getContatti&token=...` | Legge il tab `CONTATTI` per notifiche n8n | — | Protetto da token |
 | `?debug=1&token=...` | Dump diagnostico lookup brani | — | Protetto da token |
 
@@ -122,11 +123,10 @@ Se la colonna D è vuota, `getBraniDB()` costruisce automaticamente le chiavi da
 
 ### Tab esclusi automaticamente
 
-Configurati in `FOGLI_ESCLUSI` dentro `Code.gs`:
+Configurati in `FOGLI_ESCLUSI` dentro `Code.gs` (usato da lettura, `health` e trigger `onEditNotify`):
 ```js
-const FOGLI_ESCLUSI = ['DATABASE BRANI', 'User settings', 'LEGENDA', 'RIEPILOGO'];
+const FOGLI_ESCLUSI = ['DATABASE BRANI', 'CONTATTI', 'User settings', 'LEGENDA', 'RIEPILOGO'];
 ```
-*(In `onEditNotify` è escluso anche `CONTATTI`.)*
 
 ---
 
@@ -146,12 +146,12 @@ const FOGLI_ESCLUSI = ['DATABASE BRANI', 'User settings', 'LEGENDA', 'RIEPILOGO'
 4. Verifica in `appsscript.json` che lo scope resti `https://www.googleapis.com/auth/spreadsheets.readonly` e l'accesso `ANYONE_ANONYMOUS` (evita richieste OAuth agli utenti)
 
 ### 2. Frontend su GitHub Pages (`docs/`)
-1. Aggiorna `GAS_API` in `docs/index.html` con l'URL `/exec` del tuo deployment Apps Script, e aggiorna l'URL di redirect in `Code.gs` (`doGet`)
-2. Aggiorna `start_url` / `scope` in `docs/manifest.json` e `OFFLINE_ASSETS` / percorso `serviceWorker.register(...)` in `docs/sw.js` e `docs/index.html` con il nome del tuo repository GitHub Pages
+1. Aggiorna `GAS_API` in `docs/app.js` con l'URL `/exec` del tuo deployment Apps Script, e aggiorna l'URL di redirect in `Code.gs` (`doGet`)
+2. Aggiorna `start_url` / `scope` in `docs/manifest.json` e `OFFLINE_ASSETS` / percorso `serviceWorker.register(...)` in `docs/sw.js` e `docs/app.js` con il nome del tuo repository GitHub Pages
 3. Attiva **GitHub Pages** su **Settings → Pages → Source: `main` / `/docs`**
-4. Ad ogni modifica di `docs/index.html`, incrementa la costante `CACHE` in `docs/sw.js` per invalidare le cache dei dispositivi installati
+4. Ad ogni modifica di `docs/`, incrementa la costante `CACHE` in `docs/sw.js` per invalidare le cache dei dispositivi installati
 
-> **Nota su `docs/sw.js` e `clasp`:** con `rootDir: "."` in `.clasp.json`, `clasp` può caricare file da sottocartelle ignorando parzialmente `.claspignore`. Per questo `docs/sw.js` inizia con `if (typeof self === 'undefined') { ... }` in modo da non causare errori nel runtime V8 di Apps Script.
+> **Nota su `clasp` e `docs/`:** `.claspignore` include `docs/**` e `docs/*` per escludere il frontend statico da Apps Script; in aggiunta `docs/sw.js` e `docs/app.js` mantengono una guard difensiva (`typeof self` / `typeof document`) per evitare errori nel runtime V8.
 
 ### 3. Auto-deploy GAS da GitHub Actions (`.github/workflows/deploy.yml`)
 - Il workflow si attiva su `push` a `main` quando vengono modificati `Code.gs`, `index.html` o `css.html`
@@ -164,8 +164,8 @@ Vedi [`n8n/README.md`](n8n/README.md) per keep-alive (`WF0`) e workflow WhatsApp
 
 ## Personalizzazione
 
-- **Aggiungere un ruolo**: aggiorna `LABEL_GROUP` in `Code.gs` e mappa la stessa chiave in `ROLE_ICONS` dentro `docs/index.html` (icone SVG inline).
-- **Colori, layout e temi**: modifica i design token CSS in `docs/index.html` (`:root`, `[data-theme="dark"]`, `[data-theme="light"]`).
+- **Aggiungere un ruolo**: aggiorna `LABEL_GROUP` in `Code.gs` e mappa la stessa chiave in `ROLE_ICONS` dentro `docs/app.js` (icone SVG inline).
+- **Colori, layout e temi**: modifica i design token CSS in `docs/styles.css` (`:root`, `[data-theme="dark"]`).
 - **Escludere nuovi tab del foglio**: aggiungili a `FOGLI_ESCLUSI` in `Code.gs`.
 
 ---
@@ -175,10 +175,12 @@ Vedi [`n8n/README.md`](n8n/README.md) per keep-alive (`WF0`) e workflow WhatsApp
 ```
 turni-sounds-webapp/
 ├── docs/                          # Frontend PWA live (GitHub Pages root)
-│   ├── index.html                 # App principale (4 tab: Io, Eventi, Scaletta, Repertorio)
+│   ├── index.html                 # Shell HTML (4 tab: Io, Eventi, Scaletta, Repertorio)
+│   ├── styles.css                 # Stili, design tokens B/W e temi light/dark
+│   ├── app.js                     # Logica UI/cache/routing (IIFE con guard browser)
 │   ├── sw.js                      # Service Worker (cache versionata + guard GAS V8)
 │   ├── manifest.json              # Manifest PWA installabile
-│   └── icons/                     # Icone PWA (72px → 512px + apple-touch-icon)
+│   └── icons/                     # Logo SVG, favicon, icone PWA + social preview OG
 ├── n8n/                           # Automazioni n8n + documentazione workflow
 │   ├── README.md                  # Stato e guida workflow n8n / Evolution API
 │   ├── WF0-keep-alive.json        # Ping GAS ogni 14 min (attivo su n8n)
