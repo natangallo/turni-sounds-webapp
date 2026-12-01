@@ -31,7 +31,7 @@ Google Apps Script — Code.gs (REST API + redirect HTML)
         │                                     │
 GitHub Pages — docs/                    n8n + Evolution API (n8n/)
   ├── docs/index.html (PWA 4 tab)         └── WF0 attivo · WF2/3/4 in attesa numero dedicato
-  ├── docs/sw.js (turni-sounds-v2)
+  ├── docs/sw.js (cache versionata + bypass GAS)
   └── docs/manifest.json + docs/icons/
 ```
 
@@ -51,7 +51,7 @@ L'URL della Web App Google Apps Script, quando aperto senza parametri, esegue un
 - **Tema automatico e manuale**: `auto | dark | light` salvato in `localStorage` (`auto` segue il sistema operativo e applica la modalità scura tra le `20:00` e le `07:00`).
 - **Stale-while-revalidate**: mostra subito i dati salvati in `localStorage` al caricamento e aggiorna in background dalle API GAS.
 - **Elenco persone completo**: `getPersone()` legge tutti i tab mensili dell'anno corrente e precedente senza filtro sui soli turni futuri.
-- **PWA installabile**: manifest dedicato (`docs/manifest.json`), icone (`docs/icons/`) e Service Worker (`docs/sw.js`, cache `turni-sounds-v2`) che lascia passare in rete tutte le chiamate GAS.
+- **PWA installabile**: manifest dedicato (`docs/manifest.json`), icone (`docs/icons/`) e Service Worker (`docs/sw.js`, cache versionata `turni-sounds-v*`) che lascia passare in rete tutte le chiamate GAS.
 
 ---
 
@@ -176,7 +176,7 @@ Vedi [`n8n/README.md`](n8n/README.md) per keep-alive (`WF0`) e workflow WhatsApp
 turni-sounds-webapp/
 ├── docs/                          # Frontend PWA live (GitHub Pages root)
 │   ├── index.html                 # App principale (4 tab: Io, Eventi, Scaletta, Repertorio)
-│   ├── sw.js                      # Service Worker (cache turni-sounds-v2 + guard GAS V8)
+│   ├── sw.js                      # Service Worker (cache versionata + guard GAS V8)
 │   ├── manifest.json              # Manifest PWA installabile
 │   └── icons/                     # Icone PWA (72px → 512px + apple-touch-icon)
 ├── n8n/                           # Automazioni n8n + documentazione workflow
