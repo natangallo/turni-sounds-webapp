@@ -1440,7 +1440,7 @@ function renderHome() {
   // Prossimamente
   if (miei.length > 1) {
     html += `<div class="home-section-label" style="padding:16px 16px 8px">📅 Prossimamente</div><div class="home-mini-list">`;
-    miei.slice(1,4).forEach(s => {
+    miei.slice(1).forEach(s => {
       const d = new Date(s.data);
       const t = s.turni.find(t => isMe(t.persona));
       html += `<div class="home-mini-row" onclick="openSheet(${servizi.indexOf(s)})">
@@ -1670,7 +1670,7 @@ function renderEventi() {
   html += cardFeatured(servizi[0]);
   if (servizi.length > 1) {
     html += '<div class="section-label" style="margin-top:14px">Prossimamente</div>';
-    servizi.slice(1, 6).forEach((s, i) => { html += cardMini(s, i + 1); });
+    servizi.slice(1).forEach((s, i) => { html += cardMini(s, i + 1); });
   }
   el.innerHTML = html;
 }
