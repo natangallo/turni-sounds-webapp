@@ -206,20 +206,6 @@ html, body {
 }
 #theme-btn:active { background: var(--bg2); border-color: var(--border-dark); }
 
-/* whatsapp share button (header) */
-#wa-share-btn {
-  width: 34px; height: 34px; border-radius: var(--radius-xs);
-  background: #25D366;
-  border: none;
-  color: #ffffff;
-  font-size: 16px;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; flex-shrink: 0;
-  -webkit-tap-highlight-color: transparent;
-  transition: opacity .15s, transform .12s;
-}
-#wa-share-btn:active { opacity: .85; transform: scale(.93); }
-
 /* persona select */
 #persona-wrap { position: relative; flex-shrink: 0; }
 #persona-select {
@@ -230,7 +216,7 @@ html, body {
   font-family: inherit; font-size: 11.5px; font-weight: 700;
   padding: 7px 26px 7px 11px;
   border-radius: var(--radius-xs); cursor: pointer; outline: none;
-  max-width: 120px;
+  max-width: 145px;
   transition: border-color .15s;
 }
 #persona-select:focus { border-color: var(--border-dark); }
@@ -638,17 +624,6 @@ html, body {
   font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
   -webkit-tap-highlight-color: transparent;
 }
-
-/* WhatsApp share button nel bottom sheet */
-.sheet-wa-btn {
-  position: absolute; top: 14px; right: 52px;
-  width: 30px; height: 30px; border-radius: 50%;
-  background: #25D366; border: none; color: #fff;
-  font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  -webkit-tap-highlight-color: transparent;
-  transition: opacity .12s, transform .12s;
-}
-.sheet-wa-btn:active { opacity: .85; transform: scale(.93); }
 
 .sheet-note {
   flex-shrink: 0;
@@ -1058,7 +1033,6 @@ html, body {
 [data-theme="light"] .sheet-header .sh-giornata { color: var(--txt); }
 [data-theme="light"] .sheet-header .sh-data     { color: var(--txt2); }
 [data-theme="light"] .sheet-close { background: var(--bg2); color: var(--txt); border: 1px solid var(--border); }
-[data-theme="light"] .sheet-wa-btn { background: #25D366; }
 
 /* Home prossimo card datepill in light mode */
 [data-theme="light"] .home-card-datepill {
@@ -1109,9 +1083,6 @@ html, body {
     <button id="theme-btn" onclick="toggleTheme()" title="Cambia tema">
       <i id="theme-icon" class="fa-solid fa-circle-half-stroke"></i>
     </button>
-    <button id="wa-share-btn" onclick="condividiWhatsApp()" title="Condividi su WhatsApp">
-      <i class="fa-brands fa-whatsapp"></i>
-    </button>
     <div id="persona-wrap">
       <select id="persona-select"><option value="">Tutti</option></select>
     </div>
@@ -1145,7 +1116,6 @@ html, body {
     <div class="sh-giornata" id="sh-giornata">—</div>
     <div class="sh-data" id="sh-data"></div>
     <button class="sheet-close" onclick="closeSheet()"><i class="fa-solid fa-xmark"></i></button>
-    <button class="sheet-wa-btn" onclick="condividiWhatsApp(sheetServizio)" title="Condividi su WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
   </div>
   <div id="sh-note-wrap" class="sheet-note" style="display:none">
     <i class="fa-solid fa-circle-info"></i><span id="sh-note"></span>
@@ -2061,47 +2031,6 @@ function apriTuttiSheet() {
   if (!sheetServizio) return;
   const url = getScalettaYouTubeUrl(sheetServizio.brani);
   if (url) window.open(url, '_blank');
-}
-
-// ══════════════════════════════════════════════
-// WHATSAPP SHARE — genera messaggio formattato
-// ══════════════════════════════════════════════
-function condividiWhatsApp(servizioOverride) {
-  const s = servizioOverride || (sheetServizio) || (servizi && servizi[0]);
-  if (!s) return;
-
-  const GRUPPO_LABEL = { voci: '🎤 Voci', band: '🎸 Band', regia: '🎬 Regia & Media' };
-
-  // Header evento
-  let msg = `🎵 *Turni Sounds*\n\n`;
-  msg += `📅 *${s.giornata} — ${s.dataLabel}*\n\n`;
-
-  // Team raggruppato
-  const gruppi = { voci: [], band: [], regia: [] };
-  (s.turni || []).forEach(t => { if (gruppi[t.group]) gruppi[t.group].push(fmt(t.persona)); });
-  ['voci', 'band', 'regia'].forEach(g => {
-    if (gruppi[g].length) msg += `${GRUPPO_LABEL[g]}: ${gruppi[g].join(', ')}\n`;
-  });
-
-  // Note e pulizia
-  if (s.note)    msg += `\n📌 _${s.note}_\n`;
-  if (s.pulizia) msg += `🧹 Pulizia palco: ${s.pulizia}\n`;
-
-  // Scaletta
-  if (s.brani && s.brani.length) {
-    msg += `\n🎶 *Scaletta:*\n`;
-    s.brani.forEach((b, i) => {
-      const tona = b.tonalita ? ` - ${b.tonalita}` : '';
-      msg += `${i + 1}. ${b.titolo}${tona}\n`;
-    });
-  }
-
-  // Link e invito
-  msg += `\n🔗 https://tinyurl.com/CALENDARIO-TURNI-SOUNDS`;
-  msg += `\n\n_Confermate con 👍_`;
-
-  const encoded = encodeURIComponent(msg);
-  window.open(`https://wa.me/?text=${encoded}`, '_blank');
 }
 
 // Swipe-down per chiudere il bottom sheet
