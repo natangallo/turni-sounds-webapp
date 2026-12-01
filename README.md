@@ -31,7 +31,7 @@ Google Apps Script — Code.gs (REST API + redirect HTML)
         │                                     │
 GitHub Pages — docs/                    n8n + Evolution API (n8n/)
   ├── docs/index.html + styles.css + app.js ├── WF0 attivo (Keep-Alive + Health) · WF5 attivo (ICS Feed)
-  ├── docs/sw.js (cache v5 + bypass GAS/n8n)└── WF2/3/4 in attesa numero dedicato
+  ├── docs/sw.js (cache versionata + bypass GAS/n8n)└── WF2/3/4 in attesa numero dedicato
   └── docs/manifest.json + docs/icons/
 ```
 
