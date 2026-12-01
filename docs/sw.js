@@ -1,13 +1,18 @@
 // Guard: GAS V8 non ha 'self' — questo file non deve essere eseguito da GAS
 if (typeof self === 'undefined') { /* noop in GAS */ } else {
 
-const CACHE = 'turni-sounds-v3';
+const CACHE = 'turni-sounds-v4';
 const OFFLINE_ASSETS = [
   '/turni-sounds-webapp/',
   '/turni-sounds-webapp/index.html',
+  '/turni-sounds-webapp/styles.css',
+  '/turni-sounds-webapp/app.js',
   '/turni-sounds-webapp/manifest.json',
+  '/turni-sounds-webapp/icons/logo.svg',
+  '/turni-sounds-webapp/icons/favicon-32.png',
   '/turni-sounds-webapp/icons/icon-192.png',
-  '/turni-sounds-webapp/icons/icon-512.png'
+  '/turni-sounds-webapp/icons/icon-512.png',
+  '/turni-sounds-webapp/icons/social-preview.png'
 ];
 
 // Install: precache shell
@@ -28,16 +33,15 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Fetch: network-first per le GAS API, cache-first per gli asset locali
+// Fetch: pass-through per GAS API, cache-first per asset locali
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
 
   // GAS API → sempre network (dati live), no cache SW (usa localStorage del client)
   if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
-    return; // lascia passare senza intercettare
+    return;
   }
 
-  // Asset locali → cache-first con fallback network
   e.respondWith(
     caches.match(e.request).then(cached => {
       if (cached) return cached;

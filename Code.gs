@@ -6,7 +6,12 @@
 const SPREADSHEET_ID = '1QV_4sEf7BTYUfgG6kJYtKNCW5mTbpoxQj1Vimi7a6SU';
 
 // Tab da escludere dalla lettura dei turni
-const FOGLI_ESCLUSI = ['DATABASE BRANI', 'User settings', 'LEGENDA', 'RIEPILOGO'];
+const FOGLI_ESCLUSI = ['DATABASE BRANI', 'CONTATTI', 'User settings', 'LEGENDA', 'RIEPILOGO'];
+
+function isFoglioEscluso(nomeFoglio) {
+  const norm = String(nomeFoglio || '').trim().toUpperCase();
+  return FOGLI_ESCLUSI.some(e => norm.includes(e.toUpperCase()));
+}
 
 // Classificazione label → gruppo (usata solo per colorare/raggruppare le persone).
 // NON definisce indici: quelli vengono letti dalla riga 4 del foglio.
@@ -63,11 +68,15 @@ function rilevaColonne(foglio) {
 // ============================================================
 // ENTRY POINT WEB APP
 // ============================================================
-// URL del webhook n8n per notifiche onEdit
-const N8N_ONEDIT_WEBHOOK = 'https://n8n.resetonline.eu/webhook/turni-sounds-onedit';
-
 function doGet(e) {
   const params = (e && e.parameter) ? e.parameter : {};
+
+  // ?action=health → health-check struttura foglio (senza dati personali)
+  if (params.action === 'health') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getHealth()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 
   // ?debug=1 → risponde con JSON diagnostico (protetto con token)
   if (params.debug === '1' && params.token === 'ts2026diag') {
@@ -130,11 +139,13 @@ function doGet(e) {
     'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
     'background:#000;color:#fff;display:flex;flex-direction:column;' +
     'align-items:center;justify-content:center;height:100vh;gap:14px;text-align:center}' +
-    '.icon{font-size:48px;animation:pulse 1.4s ease-in-out infinite}' +
+    '.icon{width:56px;height:56px;border-radius:12px;background:#fff;color:#000;' +
+    'display:flex;align-items:center;justify-content:center;font-weight:900;' +
+    'font-size:28px;letter-spacing:-1px;animation:pulse 1.4s ease-in-out infinite}' +
     'p{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.7}' +
     '@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}' +
     '</style></head><body>' +
-    '<div class="icon">🎵</div>' +
+    '<div class="icon">S</div>' +
     '<p>Reindirizzamento…</p>' +
     '</body></html>'
   ).setTitle('Turni Sounds');
@@ -161,7 +172,7 @@ function debugBrani() {
   // Per ogni tab mensile: valori grezzi + risultato lookup
   ss.getSheets().forEach(foglio => {
     const nome = foglio.getName().trim().toUpperCase();
-    if (FOGLI_ESCLUSI.some(e => nome.includes(e.toUpperCase()))) return;
+    if (isFoglioEscluso(nome)) return;
     const cols = rilevaColonne(foglio);
     const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
     const lookup = [];
@@ -219,7 +230,7 @@ function getServiziProssimi() {
 
   fogli.forEach(foglio => {
     const nomeMese = foglio.getName().trim().toUpperCase();
-    if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
+    if (isFoglioEscluso(nomeMese)) return;
 
     // Salta i tab che sicuramente non contengono dati futuri
     // (euristica: se il nome contiene un anno passato, skip)
@@ -329,7 +340,7 @@ function getStorico(persona) {
 
   ss.getSheets().forEach(foglio => {
     const nomeMese = foglio.getName().trim().toUpperCase();
-    if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
+    if (isFoglioEscluso(nomeMese)) return;
 
     // Leggi anno del tab: solo anno corrente e precedente per lo storico
     const annoMatch = nomeMese.match(/\b(20\d{2})\b/);
@@ -426,7 +437,7 @@ function getPersone() {
 
   SpreadsheetApp.openById(SPREADSHEET_ID).getSheets().forEach(foglio => {
     const nomeMese = foglio.getName().trim().toUpperCase();
-    if (FOGLI_ESCLUSI.some(e => nomeMese.includes(e.toUpperCase()))) return;
+    if (isFoglioEscluso(nomeMese)) return;
     try {
       // Leggi l'anno dal tab (cella C1); accetta anno corrente e precedente
       const header = foglio.getRange(1,1,1,3).getValues()[0];
@@ -627,16 +638,52 @@ function getRepertorio() {
 }
 
 // ============================================================
-// TRIGGER ONEDIT — chiama webhook n8n quando un tab mensile cambia
-// IMPORTANTE: questo deve essere installato come trigger "Installable"
-// dal menu App Script > Trigger > onEditNotify > From spreadsheet > On edit
-// NON funziona come simple trigger (accesso limitato a UrlFetchApp)
+// HEALTH CHECK & CACHE INVALIDATION TRIGGER
 // ============================================================
 
 /**
- * Trigger installable: chiamato da Google ogni volta che qualcuno modifica il foglio.
- * Filtra solo le tab mensili (esclude DATABASE BRANI, CONTATTI, etc.).
- * Chiama il webhook n8n WF1 con la data del servizio modificato.
+ * Health-check struttura foglio Google per monitoring (nessun dato personale esposto).
+ */
+function getHealth() {
+  const ss          = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheets      = ss.getSheets();
+  const hasBraniDB  = !!ss.getSheetByName('DATABASE BRANI');
+  const hasContatti = !!ss.getSheetByName('CONTATTI');
+  const annoCorr    = new Date().getFullYear();
+
+  const monthlyTabs = [];
+  sheets.forEach(foglio => {
+    const nome = foglio.getName().trim();
+    if (isFoglioEscluso(nome)) return;
+    try {
+      const cols   = rilevaColonne(foglio);
+      const header = foglio.getRange(1, 1, 1, 3).getValues()[0];
+      const anno   = parseInt(header[2]) || null;
+      monthlyTabs.push({
+        tab:       nome,
+        anno,
+        ruoliCols: cols.ruoliCols.length,
+        braniCols: cols.braniCols.length
+      });
+    } catch (err) {
+      monthlyTabs.push({ tab: nome, error: err.message });
+    }
+  });
+
+  const activeTabsOk = monthlyTabs.some(t => (!t.anno || t.anno >= annoCorr) && t.ruoliCols > 0);
+  return {
+    ok:               hasBraniDB && activeTabsOk,
+    version:          'v52',
+    hasBraniDB,
+    hasContatti,
+    sheetsCount:      sheets.length,
+    monthlyTabsCount: monthlyTabs.length,
+    timestamp:        new Date().toISOString()
+  };
+}
+
+/**
+ * Trigger installable OnEdit: invalida CacheService quando un tab mensile cambia.
  */
 function onEditNotify(e) {
   try {
@@ -644,42 +691,15 @@ function onEditNotify(e) {
     const nomeFoglio = foglio.getName().trim().toUpperCase();
 
     // Escludi tab non mensili
-    const escludiPattern = ['DATABASE BRANI','CONTATTI','USER SETTINGS','LEGENDA','RIEPILOGO'];
-    if (escludiPattern.some(p => nomeFoglio.includes(p))) return;
+    if (isFoglioEscluso(nomeFoglio)) return;
 
     const riga = e.range.getRow();
     if (riga < 5) return; // header
 
-    // Leggi la data del servizio dalla colonna B (giorno) + anno dal tab
     const giorno = parseInt(foglio.getRange(riga, 2).getValue());
     if (!giorno || isNaN(giorno)) return;
 
-    const header  = foglio.getRange(1, 1, 1, 3).getValues()[0];
-    const anno    = parseInt(header[2]) || new Date().getFullYear();
-    const meseIdx = getMeseIndex(nomeFoglio);
-    const data    = new Date(anno, meseIdx, giorno);
-    const dataLabel = formatData(data);
-
-    const payload = {
-      foglio: nomeFoglio,
-      riga:   riga,
-      data:   dataLabel,
-      data_iso: formatDataISO(data),
-      tipo:   'edit'
-    };
-
-    // ⚠️ UrlFetchApp.fetch() commentato temporaneamente:
-    // richiederebbe re-autorizzazione OAuth che blocca la webapp.
-    // Riabilitare solo dopo aver fatto re-auth dall'editor Apps Script
-    // e aver installato il trigger installable.
-    //
-    // UrlFetchApp.fetch(N8N_ONEDIT_WEBHOOK, {
-    //   method:      'post',
-    //   contentType: 'application/json',
-    //   payload:     JSON.stringify(payload),
-    //   muteHttpExceptions: true
-    // });
-    Logger.log('onEditNotify: modifica su ' + nomeFoglio + ' riga ' + riga + ' (' + dataLabel + ') — webhook disabilitato temporaneamente');
+    Logger.log('onEditNotify: modifica su ' + nomeFoglio + ' riga ' + riga);
 
     // Invalida cache per forzare reload dati aggiornati
     CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);

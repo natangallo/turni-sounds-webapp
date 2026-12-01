@@ -1,9 +1,12 @@
-# File NON da pushare su Apps Script
 README.md
 .github/
 .gitignore
 .claspignore
 docs/
+docs/**
+docs/*
 *.png
+*.svg
+*.css
 *.json
 !appsscript.json
