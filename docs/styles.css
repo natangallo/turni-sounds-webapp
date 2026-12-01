@@ -917,6 +917,53 @@ button, a, select, input { touch-action: manipulation; }
 .rep-loading i { font-size: 24px; color: var(--txt); }
 
 /* ══════════════════════════════════════════
+   CALENDAR EXPORT (Sheet + Home Io)
+══════════════════════════════════════════ */
+.sheet-cal-box {
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+}
+.sheet-cal-meta {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--txt2); margin-bottom: 10px;
+}
+.sheet-cal-meta strong { color: var(--txt); font-weight: 800; }
+.sheet-cal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.home-cal-sync {
+  margin: 0 12px 20px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+.home-cal-desc { font-size: 12.5px; color: var(--txt2); line-height: 1.45; margin-bottom: 10px; }
+.home-cal-slot { color: var(--txt); font-weight: 800; }
+.home-cal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-cal-hint { font-size: 11px; color: var(--txt3); line-height: 1.45; margin-top: 9px; }
+
+.sheet-cal-btn, .home-cal-btn {
+  min-height: 40px; padding: 9px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--txt);
+  font-family: inherit; font-size: 12px; font-weight: 800;
+  letter-spacing: .02em; text-decoration: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity .12s, border-color .12s, transform .1s;
+}
+.home-cal-btn { flex: 1 1 140px; }
+.sheet-cal-btn-primary, .home-cal-btn-primary {
+  background: var(--txt); color: var(--bg); border-color: var(--txt);
+}
+.sheet-cal-btn:active, .home-cal-btn:active { transform: scale(.98); opacity: .9; }
+
+/* ══════════════════════════════════════════
    HOVER STATES DESKTOP
 ══════════════════════════════════════════ */
 @media (hover: hover) {
@@ -929,5 +976,6 @@ button, a, select, input { touch-action: manipulation; }
   .onboarding-chip:hover { border-color: var(--border-dark); background: var(--bg2); }
   .sb-row:hover { background: var(--surface2); }
   .apri-tutti-btn:hover, .sheet-apri-tutti:hover, .yt-big:hover:not(.disabled), .home-yt-btn:hover:not(.disabled), .rep-yt:hover:not(.disabled) { opacity: .88; }
+  .sheet-cal-btn:hover, .home-cal-btn:hover { opacity: .88; border-color: var(--border-dark); }
   .sheet-close:hover { opacity: .8; }
 }

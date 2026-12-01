@@ -1,7 +1,7 @@
 // Guard: GAS V8 non ha 'self' — questo file non deve essere eseguito da GAS
 if (typeof self === 'undefined') { /* noop in GAS */ } else {
 
-const CACHE = 'turni-sounds-v4';
+const CACHE = 'turni-sounds-v5';
 const OFFLINE_ASSETS = [
   '/turni-sounds-webapp/',
   '/turni-sounds-webapp/index.html',
@@ -37,8 +37,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
 
-  // GAS API → sempre network (dati live), no cache SW (usa localStorage del client)
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
+  // GAS API e feed n8n → sempre network (dati live), no cache SW
+  if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com') || url.hostname.includes('n8n.resetonline.eu')) {
     return;
   }
 

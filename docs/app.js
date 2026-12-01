@@ -7,6 +7,8 @@ if (typeof document !== 'undefined') {
   // CONFIG & CONSTANTS
   // ══════════════════════════════════════════════
   const GAS_API = 'https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCfdx-udogkBUSWjx33Lt7Z65HJHUJ44V9GBlhHEd/exec';
+  const ICS_FEED_BASE        = 'https://n8n.resetonline.eu/webhook/turni-sounds-ics';
+  const APP_SHORT_URL        = 'https://tinyurl.com/CALENDARIO-TURNI-SOUNDS';
   const CACHE_KEY_SERVIZI    = 'ts_cache_servizi';
   const CACHE_KEY_PERSONE    = 'ts_cache_persone';
   const CACHE_KEY_STORICO    = 'ts_cache_storico';
@@ -162,6 +164,197 @@ if (typeof document !== 'undefined') {
       <p>${msg}</p>
       ${extraHtml || ''}
     </div>`;
+  }
+
+  // ══════════════════════════════════════════════
+  // CALENDAR EXPORT HELPERS (Step A)
+  // ══════════════════════════════════════════════
+  const NON_EVENT_RE = /^(no\s+yous\s+night|nessuno|nessuna|sospeso|annullato|riposo|chiuso)$/i;
+
+  function isRealServizio(s) {
+    if (!s) return false;
+    const turni = Array.isArray(s.turni) ? s.turni : [];
+    const hasValidTurn = turni.some(t => t.persona && !NON_EVENT_RE.test(String(t.persona).trim()));
+    return hasValidTurn || (Array.isArray(s.brani) && s.brani.length > 0);
+  }
+
+  function getRomeDateInfo(epochMs) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Rome',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date(epochMs));
+    const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    const y = map.year;
+    const m = map.month;
+    const d = map.day;
+    const noonUtc = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), 12, 0, 0));
+    const nextUtc = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d) + 1, 12, 0, 0));
+    const nextYmd = `${nextUtc.getUTCFullYear()}${String(nextUtc.getUTCMonth() + 1).padStart(2, '0')}${String(nextUtc.getUTCDate()).padStart(2, '0')}`;
+    return {
+      y, m, d,
+      ymd: `${y}${m}${d}`,
+      nextYmd,
+      iso: `${y}-${m}-${d}`,
+      dow: noonUtc.getUTCDay()
+    };
+  }
+
+  function getEventSchedule(s) {
+    const rome = getRomeDateInfo(s.data);
+    if (rome.dow === 6) {
+      return { ...rome, allDay: false, startTime: '180000', endTime: '200000', timeLabel: '18:00 – 20:00 (Sabato)' };
+    }
+    if (rome.dow === 0) {
+      return { ...rome, allDay: false, startTime: '100000', endTime: '120000', timeLabel: '10:00 – 12:00 (Domenica)' };
+    }
+    return { ...rome, allDay: true, startTime: '', endTime: '', timeLabel: 'Tutto il giorno (orario in chat)' };
+  }
+
+  function buildEventCalendarContent(s, sched) {
+    const turni = Array.isArray(s.turni) ? s.turni : [];
+    const myTurns = personaFilt ? turni.filter(t => isMe(t.persona)) : [];
+    const noteSuffix = s.note ? ` · ${s.note}` : '';
+    const title = myTurns.length
+      ? `Turni Sounds — ${myTurns.map(t => t.ruolo).join(' / ')}${noteSuffix}`
+      : `Turni Sounds — ${s.giornata || s.dataLabel}${noteSuffix}`;
+
+    const lines = [
+      sched.allDay
+        ? 'Evento infrasettimanale (orario da definire in chat).'
+        : 'Orario indicativo standard (Sab 18-20 / Dom 10-12). Eventuali varianti sono gestite in chat.'
+    ];
+    if (myTurns.length) lines.push('Il tuo turno: ' + myTurns.map(t => `${t.ruolo}: ${t.persona}`).join(', '));
+    if (s.note) lines.push(`Nota: ${s.note}`);
+    if (s.pulizia) lines.push(`Pulizia palco: ${String(s.pulizia).replace(/\s*\n\s*/g, ' | ')}`);
+
+    const grpMap = [['voci', 'Voci'], ['band', 'Band'], ['regia', 'Regia & Media']];
+    const squadLines = [];
+    for (const [key, label] of grpMap) {
+      const members = turni.filter(t => t.group === key && t.persona && !NON_EVENT_RE.test(String(t.persona).trim()));
+      if (members.length) squadLines.push(`${label}: ` + members.map(t => `${t.ruolo} ${t.persona}`).join(' · '));
+    }
+    if (squadLines.length) lines.push('', 'Squadra:', ...squadLines);
+
+    if (s.brani && s.brani.length) {
+      lines.push('', 'Scaletta:');
+      s.brani.forEach((b, i) => lines.push(`${i + 1}. ${b.titolo}${b.tonalita ? ` (${b.tonalita})` : ''}`));
+    }
+    lines.push('', `App: ${APP_SHORT_URL}`);
+
+    return { title, description: lines.join('\n'), location: 'Sabaoth Church Torino' };
+  }
+
+  function buildGoogleCalendarUrl(s) {
+    const sched = getEventSchedule(s);
+    const { title, description, location } = buildEventCalendarContent(s, sched);
+    const dates = sched.allDay
+      ? `${sched.ymd}/${sched.nextYmd}`
+      : `${sched.ymd}T${sched.startTime}/${sched.ymd}T${sched.endTime}`;
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: title,
+      dates,
+      ctz: 'Europe/Rome',
+      location,
+      details: description
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
+  function escapeIcsText(val) {
+    return String(val || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\r\n|\r|\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+  }
+
+  function foldIcsLine(line) {
+    const enc = new TextEncoder();
+    if (enc.encode(line).length <= 75) return line;
+    const chunks = [];
+    let current = '';
+    let currentBytes = 0;
+    for (const ch of line) {
+      const chBytes = enc.encode(ch).length;
+      if (currentBytes + chBytes > 75 && current.length > 0) {
+        chunks.push(current);
+        current = ' ' + ch;
+        currentBytes = 1 + chBytes;
+      } else {
+        current += ch;
+        currentBytes += chBytes;
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks.join('\r\n');
+  }
+
+  function buildSingleEventIcs(s) {
+    const sched = getEventSchedule(s);
+    const { title, description, location } = buildEventCalendarContent(s, sched);
+    const dtstamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Sounds Torino//Turni Sounds PWA//IT',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VTIMEZONE',
+      'TZID:Europe/Rome',
+      'X-LIC-LOCATION:Europe/Rome',
+      'BEGIN:DAYLIGHT',
+      'TZOFFSETFROM:+0100',
+      'TZOFFSETTO:+0200',
+      'TZNAME:CEST',
+      'DTSTART:19700329T020000',
+      'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+      'END:DAYLIGHT',
+      'BEGIN:STANDARD',
+      'TZOFFSETFROM:+0200',
+      'TZOFFSETTO:+0100',
+      'TZNAME:CET',
+      'DTSTART:19701025T030000',
+      'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+      'BEGIN:VEVENT',
+      `UID:turni-sounds-${sched.iso}-single@turnisounds.app`,
+      `DTSTAMP:${dtstamp}`,
+      sched.allDay ? `DTSTART;VALUE=DATE:${sched.ymd}` : `DTSTART;TZID=Europe/Rome:${sched.ymd}T${sched.startTime}`,
+      sched.allDay ? `DTEND;VALUE=DATE:${sched.nextYmd}` : `DTEND;TZID=Europe/Rome:${sched.ymd}T${sched.endTime}`,
+      `SUMMARY:${escapeIcsText(title)}`,
+      `LOCATION:${escapeIcsText(location)}`,
+      `DESCRIPTION:${escapeIcsText(description)}`,
+      `URL:${APP_SHORT_URL}`,
+      'STATUS:CONFIRMED',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ];
+    return lines.map(foldIcsLine).join('\r\n') + '\r\n';
+  }
+
+  function downloadSingleEventIcs(s) {
+    const ics = buildSingleEventIcs(s);
+    const sched = getEventSchedule(s);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `turni-sounds-${sched.iso}.ics`;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  function getIcsFeedUrls(persona) {
+    const httpsUrl = persona ? `${ICS_FEED_BASE}?persona=${encodeURIComponent(persona)}` : ICS_FEED_BASE;
+    const webcalUrl = httpsUrl.replace(/^https?:\/\//i, 'webcal://');
+    return { httpsUrl, webcalUrl };
   }
 
   function getYouTubeId(url) {
@@ -394,6 +587,25 @@ if (typeof document !== 'undefined') {
       });
       html += `</div>`;
     }
+
+    const { httpsUrl, webcalUrl } = getIcsFeedUrls(personaFilt);
+    html += `<div class="home-section-label home-section-pad"><i class="fa-regular fa-calendar-check"></i> Sincronizza calendario</div>
+    <div class="home-cal-sync">
+      <div class="home-cal-desc">
+        I tuoi turni sul calendario (<strong class="home-cal-slot">Sab 18–20 · Dom 10–12</strong> indicativi).
+      </div>
+      <div class="home-cal-actions">
+        <a class="home-cal-btn home-cal-btn-primary" href="${esc(webcalUrl)}">
+          <i class="fa-brands fa-apple"></i> Iscriviti su Apple / iOS
+        </a>
+        <button type="button" class="home-cal-btn" data-action="copy-ics-url" data-copy-url="${esc(httpsUrl)}">
+          <i class="fa-regular fa-copy"></i> <span data-copy-label>Copia URL .ics</span>
+        </button>
+      </div>
+      <div class="home-cal-hint">
+        Su Google Calendar aggiungi il singolo turno dalla scheda per aggiornamento immediato (il feed da URL su Google aggiorna fino a 24h).
+      </div>
+    </div>`;
 
     html += `<div id="storico-section"><div class="storico-loading">Carico storico…</div></div>`;
     el.innerHTML = html;
@@ -795,8 +1007,30 @@ if (typeof document !== 'undefined') {
       scalettaHtml = `<div class="sheet-section-label sheet-section-muted">Nessuna scaletta inserita</div>`;
     }
 
+    let calHtml = '';
+    if (isRealServizio(s)) {
+      const sched = getEventSchedule(s);
+      const gcalUrl = buildGoogleCalendarUrl(s);
+      calHtml = `
+        <div class="sheet-section-label">Calendario</div>
+        <div class="sheet-cal-box">
+          <div class="sheet-cal-meta">
+            <i class="fa-regular fa-clock"></i>
+            <span>Orario indicativo: <strong>${esc(sched.timeLabel)}</strong></span>
+          </div>
+          <div class="sheet-cal-actions">
+            <a class="sheet-cal-btn sheet-cal-btn-primary" href="${esc(gcalUrl)}" target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-google"></i> Google Calendar
+            </a>
+            <button type="button" class="sheet-cal-btn" data-action="download-ics">
+              <i class="fa-regular fa-calendar-plus"></i> Apple / .ics
+            </button>
+          </div>
+        </div>`;
+    }
+
     const body = document.getElementById('sh-body');
-    body.innerHTML = teamHtml + scalettaHtml;
+    body.innerHTML = teamHtml + scalettaHtml + calHtml;
     body.scrollTop = 0;
 
     document.getElementById('sheet-backdrop').classList.add('open');
@@ -941,9 +1175,40 @@ if (typeof document !== 'undefined') {
       if (startScrollTop <= 0 && e.changedTouches[0].clientY - startY > 80) closeSheet();
     }, { passive: true });
 
+    // Event delegation su #bottom-sheet per export .ics singolo
+    sheet?.addEventListener('click', e => {
+      if (e.target.closest('[data-action="download-ics"]') && sheetServizio) {
+        downloadSingleEventIcs(sheetServizio);
+      }
+    });
+
     // Event delegation su #content (stopPropagation implicito sui link <a>)
     document.getElementById('content')?.addEventListener('click', e => {
       if (e.target.closest('a')) return;
+
+      const copyBtn = e.target.closest('[data-action="copy-ics-url"]');
+      if (copyBtn) {
+        const url = copyBtn.dataset.copyUrl || '';
+        const lbl = copyBtn.querySelector('[data-copy-label]');
+        const markCopied = () => {
+          if (!lbl) return;
+          lbl.textContent = 'URL copiato!';
+          setTimeout(() => { lbl.textContent = 'Copia URL .ics'; }, 2000);
+        };
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(url).then(markCopied).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); markCopied(); } catch (_) {}
+          ta.remove();
+        }
+        return;
+      }
 
       const onboardingBtn = e.target.closest('[data-onboarding-persona]');
       if (onboardingBtn) {
