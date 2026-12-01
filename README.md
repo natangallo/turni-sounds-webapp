@@ -1,66 +1,74 @@
 # Turni Sounds — Web App
 
-> Mobile-first web app per la gestione dei turni di un worship team.  
-> Costruita con **Google Apps Script + Google Sheets**. Zero licenze, zero account richiesti agli utenti.
+> Mobile-first PWA per la consultazione dei turni del worship team **Sounds Torino**.  
+> Architettura read-only basata su **GitHub Pages (frontend) + Google Apps Script REST API (backend) + Google Sheets (fonte dati)**, con supporto opzionale **n8n + Evolution API**. Zero licenze, zero login per gli utenti.
 
 ---
 
 ## Come funziona
 
-Questa app nasce come alternativa a strumenti come AppSheet, che richiedono licenze per utenti esterni al dominio Google Workspace. L'idea è semplice:
+L'app separa il foglio di lavoro del team da una vista rapida mobile-first in sola lettura:
 
-1. **Il responsabile compila il programma** su un Google Sheet (un tab per ogni mese)
-2. **L'app legge il foglio in tempo reale** e mostra le informazioni in forma mobile-friendly
-3. **Chiunque può aprire il link** — senza account Google, senza app da installare, senza licenze
+1. **Il responsabile compila i turni** su un Google Sheet (un tab per ogni mese + catalogo `DATABASE BRANI`)
+2. **Google Apps Script (`Code.gs`)** espone gli endpoint JSON in sola lettura (`spreadsheets.readonly`) con cache lato server
+3. **GitHub Pages (`docs/`)** serve la PWA statica (`HTML/CSS/JS` + Service Worker) che legge i dati via `fetch()`
+4. **n8n (`WF0`)** mantiene caldo il container GAS con un ping ogni 14 minuti per ridurre il cold start; altri workflow WhatsApp (`WF2`/`WF3`/`WF4`) restano predisposti per invii/bot su numero dedicato
 
 ### Architettura
 
 ```
-Google Sheet (fonte dati)
+Google Sheets (Single Source of Truth — sola lettura)
+  ├── Tab mensili (turni, ruoli, brani, note, pulizia)
+  ├── DATABASE BRANI (titolo, tonalità, URL YouTube)
+  └── CONTATTI (opzionale: NOME | TELEFONO | NOTIFICHE)
         │
-        ▼
-Google Apps Script (backend)
-  └── legge il foglio e restituisce i dati come JSON
-        │
-        ▼
-index.html (frontend)
-  └── interfaccia mobile-first servita dalla stessa Web App
-        │
-        ▼
-Utente finale (browser mobile)
-  └── apre un URL, vede i turni, tocca per i dettagli e i link YouTube
+        ▼ (spreadsheets.readonly + CacheService)
+Google Apps Script — Code.gs (REST API + redirect HTML)
+  ├── ?action=getServizi / getServiziJSON / getPersone / getStorico / getRepertorio
+  └── ?action=getContatti&token=... / ?debug=1&token=...
+        ▲                                     ▲
+        │ fetch()                             │ ping ogni 14 min (WF0) + bot/digest
+        │                                     │
+GitHub Pages — docs/                    n8n + Evolution API (n8n/)
+  ├── docs/index.html (PWA 4 tab)         └── WF0 attivo · WF2/3/4 in attesa numero dedicato
+  ├── docs/sw.js (turni-sounds-v2)
+  └── docs/manifest.json + docs/icons/
 ```
 
-La Web App è deployata su Google e ha un **URL pubblico fisso** che non cambia nel tempo. Non richiede alcun server esterno.
+L'URL della Web App Google Apps Script, quando aperto senza parametri, esegue un redirect HTML immediato verso GitHub Pages: in questo modo eventuali vecchi short-link puntati a GAS continuano a funzionare senza esporre vecchie interfacce.
 
 ---
 
-## Funzionalità
+## Funzionalità (`docs/index.html`)
 
-### Tab "Eventi"
-- Mostra il **prossimo evento** in evidenza (card grande con team)
-- Lista degli eventi successivi (card compatte)
-- **Tap su qualsiasi card** → bottom sheet con:
-  - Team completo raggruppato (Voci / Band / Regia & Media)
-  - Note e Pulizia Palco (se presenti)
-  - Scaletta con tonalità e **link YouTube** per ogni brano
-  - Bottone "Apri tutti su YouTube"
+### 4 tab di navigazione
+- **Io (Dashboard personale)**: selezionato il proprio nome dal menu in alto (salvato in `localStorage`), mostra avatar iniziale, prossimi turni con countdown in giorni, gruppo/colleghi del prossimo servizio (`Con te`), statistiche rapide, link **"Apri playlist su YouTube"** e **Storico servizi** (ultimi 90 giorni, max 10 record via `?action=getStorico`).
+- **Eventi**: card principale del prossimo servizio con team raggruppato per fascia (**Voci** / **Band** / **Regia & Media**) e scaletta inline, seguita dalle card compatte degli eventi successivi; ogni card apre un **bottom sheet** con dettagli completi, note, pulizia palco e playlist YouTube.
+- **Scaletta**: mostra la scaletta del primo servizio con brani inseriti (con avviso se il prossimo servizio cronologico non ha ancora una scaletta), tonalità, link YouTube per singolo brano e bottone **"Apri playlist su YouTube"**.
+- **Repertorio**: catalogo alfabetico completo letto da `DATABASE BRANI` (`?action=getRepertorio`) con barra di ricerca istantanea per titolo/tonalità e link YouTube.
 
-### Tab "Miei Turni"
-- Seleziona il tuo nome dall'elenco in alto
-- Vedi solo i tuoi turni futuri con il ruolo e il countdown in giorni
-- Pillole brani con link YouTube dove disponibili
+### Caratteristiche tecniche client
+- **Tema automatico e manuale**: `auto | dark | light` salvato in `localStorage` (`auto` segue il sistema operativo e applica la modalità scura tra le `20:00` e le `07:00`).
+- **Stale-while-revalidate**: mostra subito i dati salvati in `localStorage` al caricamento e aggiorna in background dalle API GAS.
+- **Elenco persone completo**: `getPersone()` legge tutti i tab mensili dell'anno corrente e precedente senza filtro sui soli turni futuri.
+- **PWA installabile**: manifest dedicato (`docs/manifest.json`), icone (`docs/icons/`) e Service Worker (`docs/sw.js`, cache `turni-sounds-v2`) che lascia passare in rete tutte le chiamate GAS.
 
-### Tab "Scaletta"
-- Mostra la scaletta del primo servizio che ha brani inseriti
-- Avviso se il prossimo servizio non ha ancora una scaletta
-- Link YouTube per ogni brano + bottone "Apri tutti"
+---
 
-### Altre caratteristiche
-- 🌙 **Tema automatico** — segue il sistema operativo + diventa scuro tra le 20:00 e le 7:00
-- 💾 **Memoria del nome** — il nome selezionato viene salvato sul dispositivo
-- 📱 **PWA-ready** — si può aggiungere alla home screen su iOS e Android
-- 🔄 **Aggiornamento automatico** — ogni apertura legge i dati aggiornati dal foglio
+## API REST (`Code.gs`)
+
+Base URL: endpoint `/exec` del deployment Google Apps Script.
+
+| Parametro | Descrizione | Cache GAS | Accesso |
+|-----------|-------------|-----------|---------|
+| *(nessuno)* | Pagina HTML di redirect verso GitHub Pages | — | Pubblico |
+| `?action=getServizi` | Servizi futuri (`oggi` → `+90 gg`) per il frontend | 300s | Pubblico |
+| `?action=getServiziJSON` | Servizi futuri normalizzati per automazioni n8n (`data_iso`, `voci`, `band`, `regia`, `brani`) | 300s (via `getServiziProssimi`) | Pubblico |
+| `?action=getPersone` | Lista univoca nomi dai tab mensili (anno corrente e precedente) | 300s | Pubblico |
+| `?action=getStorico&persona=NOME` | Storico servizi passati della persona (ultimi `90 gg`, max `10`) | — | Pubblico |
+| `?action=getRepertorio` | Catalogo completo brani da `DATABASE BRANI` | 600s | Pubblico |
+| `?action=getContatti&token=...` | Legge il tab `CONTATTI` per notifiche n8n | — | Protetto da token |
+| `?debug=1&token=...` | Dump diagnostico lookup brani | — | Protetto da token |
 
 ---
 
@@ -72,28 +80,24 @@ Ogni tab mensile deve seguire questa struttura:
 |------|-----------|
 | 1 | `[vuota]` / `NOME MESE` / `ANNO` (es. `""`, `"NOVEMBRE"`, `"2026"`) |
 | 2–3 | Libere (descrizioni, note visive) |
-| 4 | **Header colonne** — i nomi delle colonne (vedi sotto) |
+| 4 | **Header colonne** — etichette riconosciute da `rilevaColonne()` |
 | 5+ | Righe dati — una per ogni servizio |
 
 ### Header riga 4 (etichette riconosciute)
 
-L'app legge la riga 4 e individua automaticamente le colonne per nome. Le etichette riconosciute come **ruoli** sono:
-
 | Etichetta | Gruppo |
 |-----------|--------|
-| `VOCE 1`, `VOCE 2`, `VOCE 3` | Voci |
-| `TASTIERE`, `PIANO`, `CHIT. ACUSTICA`, `CHIT. ELETTRICA`, `BASSO`, `BATTERIA` | Band |
-| `MIXER`, `LUCI`, `DIRETTA` | Regia & Media |
+| `VOCE 1`, `VOCE 2`, `VOCE 3` | `voci` |
+| `TASTIERE`, `PIANO`, `CHIT. ACUSTICA`, `CHIT. ELETTRICA`, `BASSO`, `BATTERIA` | `band` |
+| `MIXER`, `LUCI`, `DIRETTA` | `regia` |
 
-Le etichette speciali (posizione libera nel foglio):
+Etichette speciali (posizione libera nel foglio):
 
 | Etichetta | Funzione |
 |-----------|----------|
-| `BRANI` | Colonna brano (ripetibile più volte per più brani) |
+| `BRANI` | Colonna brano (ripetibile più volte) |
 | `NOTE` | Note generali del servizio |
-| `PULIZIA PALCO` (o qualsiasi etichetta contenente "PULIZIA") | Responsabile pulizia |
-
-> **Nota:** le colonne non devono essere in posizioni fisse — l'app le rileva dall'etichetta. Se aggiungi o sposti una colonna, aggiorna solo l'header di riga 4.
+| qualsiasi header contenente `PULIZIA` | Responsabile pulizia palco |
 
 ### Colonna A e B (obbligatorie)
 
@@ -102,183 +106,99 @@ Le etichette speciali (posizione libera nel foglio):
 | A | Giornata (es. `"Sabato"`, `"Domenica"`) — usata per filtrare le righe valide |
 | B | Numero del giorno del mese (es. `22`) |
 
-### Tab "DATABASE BRANI" (opzionale ma consigliato)
-
-Foglio separato con i dati dei brani per il lookup dei link YouTube:
+### Tab "DATABASE BRANI" (consigliato)
 
 | Colonna A | Colonna B | Colonna C | Colonna D |
 |-----------|-----------|-----------|-----------|
 | Titolo | Tonalità | URL YouTube | Chiave lookup (es. `TITOLO - TONALITÀ`) |
 
-> Se la colonna D è vuota, l'app costruisce automaticamente la chiave da A+B.  
-> Nelle colonne BRANI del foglio mensile, inserisci il brano nel formato `TITOLO - TONALITÀ` (es. `CENTER - G`).
+Se la colonna D è vuota, `getBraniDB()` costruisce automaticamente le chiavi da `A + B` e dal solo titolo normalizzato.
+
+### Tab "CONTATTI" (opzionale, per automazioni WA)
+
+| Colonna A | Colonna B | Colonna C |
+|-----------|-----------|-----------|
+| `NOME` (MAIUSCOLO, uguale ai tab mensili) | `TELEFONO` (`+39...`) | `NOTIFICHE` (`SI` / `NO`) |
 
 ### Tab esclusi automaticamente
 
-L'app ignora i seguenti tab (configurabile in `Code.gs`):
+Configurati in `FOGLI_ESCLUSI` dentro `Code.gs`:
+```js
+const FOGLI_ESCLUSI = ['DATABASE BRANI', 'User settings', 'LEGENDA', 'RIEPILOGO'];
 ```
-DATABASE BRANI, User settings, LEGENDA, RIEPILOGO
-```
+*(In `onEditNotify` è escluso anche `CONTATTI`.)*
 
 ---
 
-## Usare questo progetto con il tuo foglio
+## Setup e Deploy
 
-### 1. Crea il tuo Google Sheet
-
-Puoi **duplicare il foglio template** (vedi sezione Template) oppure creare il tuo da zero rispettando la struttura descritta sopra.
-
-### 2. Crea il progetto Apps Script
-
-1. Vai su [script.google.com](https://script.google.com)
-2. Crea un nuovo progetto
-3. Incolla il contenuto di `Code.gs` nel file principale
-4. Crea un nuovo file HTML chiamato `index` e incolla il contenuto di `index.html`
-5. Nella prima riga di `Code.gs`, sostituisci l'ID del foglio:
-   ```js
-   const SPREADSHEET_ID = 'IL_TUO_ID_FOGLIO';
+### 1. Google Apps Script (API backend)
+1. Crea o clona un Google Sheet con la struttura sopra e annota il suo `SPREADSHEET_ID` (`docs.google.com/spreadsheets/d/ID/edit`)
+2. Aggiorna `SPREADSHEET_ID` in `Code.gs` (e i token segreti per `getContatti` / `debug` se necessario)
+3. Pubblica il progetto Apps Script con `clasp`:
+   ```bash
+   npm install -g @google/clasp
+   clasp login
+   # imposta il tuo scriptId in .clasp.json
+   clasp push --force
+   clasp deploy --deploymentId <DEPLOYMENT_ID> --description "v1: api deploy"
    ```
-   > L'ID è nella URL del foglio: `docs.google.com/spreadsheets/d/**ID**/edit`
+4. Verifica in `appsscript.json` che lo scope resti `https://www.googleapis.com/auth/spreadsheets.readonly` e l'accesso `ANYONE_ANONYMOUS` (evita richieste OAuth agli utenti)
 
-6. Se hai ruoli diversi, aggiorna `LABEL_GROUP` in `Code.gs`
+### 2. Frontend su GitHub Pages (`docs/`)
+1. Aggiorna `GAS_API` in `docs/index.html` con l'URL `/exec` del tuo deployment Apps Script, e aggiorna l'URL di redirect in `Code.gs` (`doGet`)
+2. Aggiorna `start_url` / `scope` in `docs/manifest.json` e `OFFLINE_ASSETS` / percorso `serviceWorker.register(...)` in `docs/sw.js` e `docs/index.html` con il nome del tuo repository GitHub Pages
+3. Attiva **GitHub Pages** su **Settings → Pages → Source: `main` / `/docs`**
+4. Ad ogni modifica di `docs/index.html`, incrementa la costante `CACHE` in `docs/sw.js` per invalidare le cache dei dispositivi installati
 
-### 3. Deploya la Web App
+> **Nota su `docs/sw.js` e `clasp`:** con `rootDir: "."` in `.clasp.json`, `clasp` può caricare file da sottocartelle ignorando parzialmente `.claspignore`. Per questo `docs/sw.js` inizia con `if (typeof self === 'undefined') { ... }` in modo da non causare errori nel runtime V8 di Apps Script.
 
-1. In Apps Script: **Deploy → Nuovo deployment**
-2. Tipo: **Web app**
-3. Esegui come: **Me**
-4. Chi ha accesso: **Chiunque** (anche anonimi)
-5. Clicca **Deploy** e copia l'URL
+### 3. Auto-deploy GAS da GitHub Actions (`.github/workflows/deploy.yml`)
+- Il workflow si attiva su `push` a `main` quando vengono modificati `Code.gs`, `index.html` o `css.html`
+- Richiede il secret repository `CLASPRC_JSON` con il contenuto di `~/.clasprc.json`
 
-L'URL è il link da condividere con il team.
-
----
-
-## Deploy automatico da GitHub (opzionale)
-
-Se vuoi aggiornare l'app facendo semplicemente `git push`:
-
-### Prerequisiti
-
-```bash
-npm install -g @google/clasp
-clasp login
-```
-
-### Setup
-
-```bash
-# Clona questo repo
-git clone https://github.com/natangallo/turni-sounds-webapp
-cd turni-sounds-webapp
-
-# Collega al tuo progetto Apps Script
-# (modifica .clasp.json con il tuo Script ID)
-nano .clasp.json
-
-# Primo push manuale
-clasp push --force
-```
-
-### GitHub Actions (auto-deploy)
-
-1. Copia il contenuto di `~/.clasprc.json` dopo il login
-2. In GitHub → repo → **Settings → Secrets → Actions**:
-   - Crea il secret `CLASPRC_JSON` con il contenuto del file
-3. Da questo momento, ogni `git push` su `main` aggiorna automaticamente la Web App
-
-Il workflow è già configurato in `.github/workflows/deploy.yml`.
-
----
-
-## Template Google Sheet
-
-> 🚧 **In arrivo** — Stiamo preparando un foglio template pubblico da copiare.
-
-Nel frattempo puoi strutturare il tuo foglio seguendo le istruzioni nella sezione **Struttura del Google Sheet** qui sopra.
-
-### Come creare il template dal tuo foglio
-
-Se vuoi condividere il tuo foglio come template per altri:
-
-1. Apri il tuo Google Sheet
-2. **File → Crea una copia** per duplicarlo e rimuovere i dati sensibili
-3. Lascia una riga di esempio per ogni tab mensile
-4. Rendi il file accessibile: **Condividi → Chiunque con il link → Visualizzatore**
-5. Sostituisci `/edit` con `/copy` nell'URL per farlo aprire in modalità "Crea una copia"
-
-```
-https://docs.google.com/spreadsheets/d/ID_FOGLIO/copy
-```
-
-Chiunque apra quel link troverà il pulsante "Crea una copia" e potrà duplicarlo nel suo Drive.
+### 4. Automazioni n8n (opzionale)
+Vedi [`n8n/README.md`](n8n/README.md) per keep-alive (`WF0`) e workflow WhatsApp (`WF2`/`WF3`/`WF4` + `UTILITY`).
 
 ---
 
 ## Personalizzazione
 
-### Aggiungere un ruolo
-
-In `Code.gs`, aggiungi la riga in `LABEL_GROUP`:
-```js
-const LABEL_GROUP = {
-  // ...esistenti...
-  'PERCUSSIONI': 'band',   // ← nuovo ruolo
-};
-```
-
-Aggiungi l'icona SVG corrispondente in `index.html`:
-```js
-const ROLE_ICONS = {
-  // ...esistenti...
-  'PERCUSSIONI': drumSVG(),  // ← riusa un'icona esistente o creane una
-};
-```
-
-### Cambiare i colori o lo stile (Design System)
-
-In `css.html`, modifica i token e le variabili CSS del tema:
-```css
-:root {
-  --voci:  #d81b60;  /* Voci */
-  --band:  #0284c7;  /* Band */
-  --regia: #d97706;  /* Regia & Media */
-}
-```
-
-### Struttura modulare HTML & CSS
-Il frontend usa il pattern di templating ufficiale di Apps Script:
-- `css.html`: contiene tutti gli stili, token grafici (brand Sabaoth Torino) e temi light/dark.
-- `index.html`: include il CSS con `<?!= include('css'); ?>` e gestisce la struttura DOM e la logica JavaScript.
-
-### Aggiungere tab da escludere
-
-In `Code.gs`:
-```js
-const FOGLI_ESCLUSI = ['DATABASE BRANI', 'User settings', 'LEGENDA', 'RIEPILOGO', 'IL_TUO_TAB'];
-```
+- **Aggiungere un ruolo**: aggiorna `LABEL_GROUP` in `Code.gs` e mappa la stessa chiave in `ROLE_ICONS` dentro `docs/index.html` (icone SVG inline).
+- **Colori, layout e temi**: modifica i design token CSS in `docs/index.html` (`:root`, `[data-theme="dark"]`, `[data-theme="light"]`).
+- **Escludere nuovi tab del foglio**: aggiungili a `FOGLI_ESCLUSI` in `Code.gs`.
 
 ---
 
-## File del progetto
+## Struttura del repository
 
 ```
 turni-sounds-webapp/
-├── Code.gs              # Backend Apps Script — legge il foglio, espone le API
-├── index.html           # Frontend — UI mobile-first e logica client
-├── css.html             # Stili e Design Tokens (Sabaoth Torino Brand)
-├── appsscript.json      # Manifest Apps Script (timezone, permessi)
-├── .clasp.json          # Collega il repo al progetto Apps Script
-├── .claspignore         # File da non pushare su Apps Script
-├── .github/
-│   └── workflows/
-│       └── deploy.yml   # GitHub Actions — auto-deploy su push
-└── README.md            # Questa documentazione
+├── docs/                          # Frontend PWA live (GitHub Pages root)
+│   ├── index.html                 # App principale (4 tab: Io, Eventi, Scaletta, Repertorio)
+│   ├── sw.js                      # Service Worker (cache turni-sounds-v2 + guard GAS V8)
+│   ├── manifest.json              # Manifest PWA installabile
+│   └── icons/                     # Icone PWA (72px → 512px + apple-touch-icon)
+├── n8n/                           # Automazioni n8n + documentazione workflow
+│   ├── README.md                  # Stato e guida workflow n8n / Evolution API
+│   ├── WF0-keep-alive.json        # Ping GAS ogni 14 min (attivo su n8n)
+│   ├── WF2-digest-settimanale.json
+│   ├── WF3-reminder-pre-servizio.json
+│   ├── WF4-inbound-wa-handler.json
+│   └── UTILITY-fetch-wa-groups.json
+├── Code.gs                        # Backend Apps Script (REST API read-only + redirect HTML)
+├── appsscript.json                # Manifest Apps Script (V8, Europe/Rome, spreadsheets.readonly)
+├── .clasp.json                    # Configurazione CLI clasp
+├── .claspignore                   # Esclusioni push clasp
+├── .gitignore                     # Esclude n8n/*.json da future modifiche con credenziali
+├── .github/workflows/deploy.yml   # Auto-deploy clasp su push Code.gs
+├── index.html                     # [Legacy v1] Vecchio template HTML GAS (non servito da doGet)
+├── css.html                       # [Legacy v1] Vecchi stili GAS (non serviti da doGet)
+└── README.md                      # Questa documentazione
 ```
 
 ---
 
 ## Licenza
 
-MIT — libero di usare, modificare e condividere.  
-Se lo usi per il tuo worship team, una ⭐ su GitHub è sempre apprezzata.
+MIT — libero di usare, modificare e condividere.

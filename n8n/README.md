@@ -10,15 +10,18 @@ Evolution API: `http://10.10.30.108:8080`
 
 | File | ID n8n | Nome | Stato | Trigger | Note |
 |------|--------|------|-------|---------|------|
-| `WF0-keep-alive.json` | `AeYAwOK0xHoAE1LS` | GAS Keep-Alive | ⚠️ **DA ATTIVARE** | Ogni 14 min | Evita cold start GAS. Attivare manualmente su UI n8n |
-| `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | 🔴 INACTIVE | Giovedì 18:00 | Attende numero WA `sounds-torino` |
-| `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Pre-Servizio | 🔴 INACTIVE | Ogni giorno 9:00 | Attende numero WA `sounds-torino` |
+| `WF0-keep-alive.json` | `AeYAwOK0xHoAE1LS` | GAS Keep-Alive | ✅ **ATTIVO** | Ogni 14 min | Evita cold start GAS (`active: true` dal 29/11/2026) |
+| `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | 🔴 INACTIVE | Giovedì 18:00 | Attende tab `CONTATTI` + numero WA `sounds-torino` |
+| `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Pre-Servizio | 🔴 INACTIVE | Ogni giorno 9:00 | Attende tab `CONTATTI` + numero WA `sounds-torino` |
 | `WF4-inbound-wa-handler.json` | `cmeLaYrTABrJ1IM8` | Inbound WA Handler | 🔴 INACTIVE | Webhook POST | Attende numero WA `sounds-torino` |
 | `UTILITY-fetch-wa-groups.json` | `RK5tJnEAFsGf1Cbk` | Fetch WA Groups | 🔵 MANUAL | Manuale | Utility per recuperare group JID |
 
+> **Nota su `WF1` (Change Detection & Alert):** esiste su n8n in stato disattivo (`active: false`) ma non è versionato qui e **non va attivato** — le notifiche di modifica turni restano manuali in community.
+> **Nota su `.gitignore`:** i nuovi JSON con credenziali in `n8n/*.json` sono ignorati da git; i file già presenti sul repository usano placeholder (`{{EVO_API_URL}}`, `{{EVO_API_KEY}}`).
+
 ---
 
-## WF0 — GAS Keep-Alive (da attivare subito)
+## WF0 — GAS Keep-Alive (attivo)
 
 **Problema:** Il GAS va in sleep dopo ~15 min → cold start di 20-40 secondi al primo accesso.  
 **Soluzione:** Ping ogni 14 minuti su `?action=getPersone` per mantenere il container caldo.
@@ -27,7 +30,7 @@ Evolution API: `http://10.10.30.108:8080`
 ▶ Ogni 14 min → GET GAS ?action=getPersone
 ```
 
-**Per attivare:** UI n8n → "Turni Sounds - WF0: GAS Keep-Alive" → toggle ON
+**Stato attuale:** Attivo su n8n (`active: true`). Non disattivare.
 
 ---
 
@@ -104,14 +107,14 @@ Base URL: `https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCf
 
 | Action | Descrizione |
 |--------|-------------|
-| `?action=getServizi` | Turni prossimi (array semplice) |
-| `?action=getServiziJSON` | Turni in formato n8n-friendly |
-| `?action=getPersone` | Lista nomi musicisti |
-| `?action=getContatti` | Tab CONTATTI (vuoto finché Samanta non lo crea) |
-| `?action=getStorico&persona=NOME` | Storico turni persona (ultimi 90 giorni) |
-| `?action=getRepertorio` | 36 brani dal tab DATABASE BRANI |
-| `?debug=1` | JSON diagnostico completo |
+| `?action=getServizi` | Turni prossimi (`oggi` → `+90 giorni`, array client) |
+| `?action=getServiziJSON` | Turni in formato n8n-friendly (`data_iso`, `voci`, `band`, `regia`, `brani`) |
+| `?action=getPersone` | Lista nomi musicisti (tutti i tab mensili anno corrente e precedente, senza filtro data) |
+| `?action=getContatti&token=...` | Tab `CONTATTI` — protetto con token (vuoto finché Samanta non crea il tab) |
+| `?action=getStorico&persona=NOME` | Storico turni persona (ultimi 90 giorni, max 10 record) |
+| `?action=getRepertorio` | Catalogo brani dal tab `DATABASE BRANI` |
+| `?debug=1&token=...` | JSON diagnostico completo — protetto con token |
 
 ---
 
-*Ultimo aggiornamento: 2026-11-29 — GAS deployment v46*
+*Ultimo aggiornamento: 2026-12-01 — GAS deployment v51*
