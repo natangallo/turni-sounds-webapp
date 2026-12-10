@@ -14,6 +14,7 @@ if (typeof document !== 'undefined') {
   const CACHE_KEY_STORICO    = 'ts_cache_storico';
   const CACHE_KEY_REPERTORIO = 'ts_cache_repertorio';
   const CACHE_MAX_AGE_MS     = 60 * 60 * 1000;     // 1 ora
+  const STALE_MAX_AGE_MS     = 7 * 24 * 60 * 60 * 1000; // 7 giorni (SWR boot istantaneo)
   const CACHE_REP_MAX_AGE_MS = 2 * 60 * 60 * 1000; // 2 ore
   const BOOT_TIMEOUT_MS      = 45000;
   const AVATAR_COLORS        = ['#6366f1','#8b5cf6','#ec4899','#f97316','#14b8a6','#3b82f6','#22c55e','#d97706'];
@@ -1136,14 +1137,33 @@ if (typeof document !== 'undefined') {
     }
   }
 
+  function filterUpcomingServizi(list) {
+    if (!Array.isArray(list)) return [];
+    const oggi = new Date();
+    oggi.setHours(0, 0, 0, 0);
+    const oggiMs = oggi.getTime();
+    return list.filter(s => s && typeof s.data === 'number' && s.data >= oggiMs);
+  }
+
   function fetchAll(hasCached, force) {
-    const btn = document.getElementById('refresh-btn');
+    const btn     = document.getElementById('refresh-btn');
+    const syncBar = document.getElementById('sync-bar');
+    const hintEl  = document.getElementById('load-hint');
     if (force && isRefreshing) return;
     if (force) {
       isRefreshing = true;
       if (btn) btn.classList.add('spinning');
       const lu = document.getElementById('last-update');
       if (lu) lu.textContent = 'Aggiornamento…';
+    }
+    if ((hasCached || force) && syncBar) syncBar.classList.add('active');
+
+    let h1 = null;
+    let h2 = null;
+    if (!hasCached && hintEl) {
+      hintEl.textContent = 'Connessione al calendario…';
+      h1 = setTimeout(() => { hintEl.textContent = 'Lettura turni e scalette…'; }, 2200);
+      h2 = setTimeout(() => { hintEl.textContent = 'Quasi pronto…'; }, 5500);
     }
 
     const tServizi = !hasCached
@@ -1165,8 +1185,16 @@ if (typeof document !== 'undefined') {
       }
     }).catch(err => {
       if (tServizi) clearTimeout(tServizi);
-      if (!hasCached) onErrore(err);
+      if (!hasCached) {
+        onErrore(err);
+      } else {
+        const lu = document.getElementById('last-update');
+        if (lu) lu.textContent = 'Dati salvati · offline';
+      }
     }).finally(() => {
+      if (h1) clearTimeout(h1);
+      if (h2) clearTimeout(h2);
+      if (syncBar) syncBar.classList.remove('active');
       if (force) {
         isRefreshing = false;
         if (btn) btn.classList.remove('spinning');
@@ -1310,15 +1338,16 @@ if (typeof document !== 'undefined') {
       switchToView('view-home');
     }
 
-    const cachedServizi = cacheLoad(CACHE_KEY_SERVIZI, CACHE_MAX_AGE_MS);
-    const cachedPersone = cacheLoad(CACHE_KEY_PERSONE, CACHE_MAX_AGE_MS);
+    const cachedServizi = cacheLoad(CACHE_KEY_SERVIZI, STALE_MAX_AGE_MS);
+    const cachedPersone = cacheLoad(CACHE_KEY_PERSONE, STALE_MAX_AGE_MS);
+    const hasWarmCache  = Array.isArray(cachedServizi) && cachedServizi.length > 0 && Array.isArray(cachedPersone) && cachedPersone.length > 0;
 
-    if (cachedServizi && cachedPersone) {
+    if (hasWarmCache) {
       onPersone(cachedPersone);
-      onDati(cachedServizi, true);
+      onDati(filterUpcomingServizi(cachedServizi), true);
     }
 
-    fetchAll(Boolean(cachedServizi), false);
+    fetchAll(hasWarmCache, false);
   });
 })();
 } // end browser guard

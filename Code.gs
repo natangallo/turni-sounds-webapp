@@ -245,7 +245,9 @@ function getServiziProssimi() {
       // Se il tab appartiene a un anno passato, skip
       if (anno < oggi.getFullYear()) return;
 
-      const meseIndex = getMeseIndex(nomeMese);
+      const meseIndex = getMeseIndexOrNull(nomeMese);
+      if (meseIndex !== null && anno === oggi.getFullYear() && meseIndex < oggi.getMonth()) return;
+      const meseEff = meseIndex !== null ? meseIndex : 0;
 
       // Rileva colonne dalla riga 4
       const cols = rilevaColonne(foglio);
@@ -256,7 +258,7 @@ function getServiziProssimi() {
         const giorno   = parseInt(riga[1]);
         if (!giornata || !giorno || isNaN(giorno)) return;
 
-        const dataServizio = new Date(anno, meseIndex, giorno);
+        const dataServizio = new Date(anno, meseEff, giorno);
         dataServizio.setHours(0, 0, 0, 0);
         if (dataServizio < oggi) return;
 
@@ -303,9 +305,9 @@ function getServiziProssimi() {
 
   risultati.sort((a, b) => a.data - b.data);
 
-  // Salva in cache per 5 minuti (300 secondi) — massimo 100KB per voce
+  // Salva in cache per 16 minuti (960s, tenuto caldo da WF0 e invalidato da onEditNotify)
   try {
-    cache.put('servizi_json', JSON.stringify(risultati), 300);
+    cache.put('servizi_json', JSON.stringify(risultati), 960);
   } catch(e) {
     // Dati troppo grandi per la cache: ignora silenziosamente
   }
@@ -476,7 +478,7 @@ function getPersone() {
   }
 
   const risultato = Array.from(persone).sort((a, b) => a.localeCompare(b, 'it'));
-  try { cache.put('persone_v2_json', JSON.stringify(risultato), 300); } catch(e) {}
+  try { cache.put('persone_v2_json', JSON.stringify(risultato), 960); } catch(e) {}
   return risultato;
 }
 
@@ -533,7 +535,7 @@ function lookupBrano(braniDB, raw) {
 
 // Ricava l'indice 0-based del mese dal nome del tab.
 // Supporta: "NOVEMBRE", "NOVEMBRE 2026", "11-2026", "11/2026"
-function getMeseIndex(nomeTab) {
+function getMeseIndexOrNull(nomeTab) {
   const MESI_IT = {
     'GENNAIO':1,'FEBBRAIO':2,'MARZO':3,'APRILE':4,'MAGGIO':5,'GIUGNO':6,
     'LUGLIO':7,'AGOSTO':8,'SETTEMBRE':9,'OTTOBRE':10,'NOVEMBRE':11,'DICEMBRE':12
@@ -543,7 +545,12 @@ function getMeseIndex(nomeTab) {
   }
   const match = nomeTab.match(/(\d{1,2})[\/\-](\d{4})/);
   if (match) return parseInt(match[1]) - 1;
-  return 0;
+  return null;
+}
+
+function getMeseIndex(nomeTab) {
+  const idx = getMeseIndexOrNull(nomeTab);
+  return idx !== null ? idx : 0;
 }
 
 const PERSONA_ALIASES = {
@@ -714,9 +721,16 @@ function getHealth() {
   });
 
   const activeTabsOk = monthlyTabs.some(t => (!t.anno || t.anno >= annoCorr) && t.ruoliCols > 0);
+  if (hasBraniDB && activeTabsOk) {
+    try {
+      const cache = CacheService.getScriptCache();
+      if (!cache.get('servizi_json')) getServiziProssimi();
+      if (!cache.get('persone_v2_json')) getPersone();
+    } catch (e) {}
+  }
   return {
     ok:               hasBraniDB && activeTabsOk,
-    version:          'v55',
+    version:          'v56',
     hasBraniDB,
     hasContatti,
     sheetsCount:      sheets.length,
@@ -736,6 +750,12 @@ function onEditNotify(e) {
     // Aggiornamento CONTATTI: invalida whitelist persone
     if (nomeFoglio === 'CONTATTI') {
       CacheService.getScriptCache().remove('persone_v2_json');
+      return;
+    }
+
+    // Aggiornamento DATABASE BRANI: invalida servizi e repertorio
+    if (nomeFoglio === 'DATABASE BRANI') {
+      CacheService.getScriptCache().removeAll(['servizi_json', 'repertorio_json']);
       return;
     }
 

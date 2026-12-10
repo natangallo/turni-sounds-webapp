@@ -44,8 +44,9 @@
       <rect x="196" y="392" width="120" height="16" rx="8" fill="currentColor" fill-opacity="0.85"/>
     </svg>
   </div>
-  <div class="load-text">Carico i turni…</div>
-  <div class="load-hint">La prima apertura può richiedere ~30 secondi</div>
+  <div class="load-track" aria-hidden="true"><div class="load-bar"></div></div>
+  <div class="load-text" id="load-text">Carico i turni…</div>
+  <div class="load-hint" id="load-hint">Connessione al calendario…</div>
 </div>
 
 <div id="app">
@@ -70,6 +71,8 @@
       <select id="persona-select" aria-label="Seleziona il tuo nome"><option value="">Tutti</option></select>
     </div>
   </div>
+
+  <div id="sync-bar" class="sync-bar" aria-hidden="true"><div class="sync-bar-fill"></div></div>
 
   <div id="content">
     <div class="view" id="view-home">
