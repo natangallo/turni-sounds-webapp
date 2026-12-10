@@ -324,8 +324,9 @@ function getServiziProssimi() {
  */
 function getStorico(persona) {
   if (!persona) return [];
-  const personaNorm = normalizza(persona);
-  const cacheKey    = 'storico_' + personaNorm;
+  const personaNorm = canonicalPersonaToken(persona);
+  if (!personaNorm) return [];
+  const cacheKey    = 'storico_v2_' + personaNorm;
   const cache       = CacheService.getScriptCache();
   const cached      = cache.get(cacheKey);
   if (cached) return JSON.parse(cached);
@@ -378,7 +379,7 @@ function getStorico(persona) {
         let groupTrovato = null;
         for (const r of cols.ruoliCols) {
           const p = (riga[r.col] || '').trim();
-          if (normalizza(p) === personaNorm) {
+          if (p && estraiPersoneDaCella(p).includes(personaNorm)) {
             ruoloTrovato = r.label;
             groupTrovato = r.group;
             break;
@@ -422,45 +423,60 @@ function getStorico(persona) {
 }
 
 /**
- * Lista univoca di persone presenti in QUALSIASI tab mensile dell'anno corrente
- * e dell'anno precedente (per il selettore nome).
- * Nessun filtro data: chi è mai stato programmato appare sempre nel dropdown.
+ * Lista univoca di persone per il selettore nome.
+ * Fonte primaria: tab CONTATTI (whitelist pulita); fallback sui tab mensili.
  * Usa CacheService (TTL 5 min).
  */
 function getPersone() {
   const cache  = CacheService.getScriptCache();
-  const cached = cache.get('persone_json');
+  const cached = cache.get('persone_v2_json');
   if (cached) return JSON.parse(cached);
 
-  const persone  = new Set();
-  const annoCorr = new Date().getFullYear();
+  const ss      = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const persone = new Set();
 
-  SpreadsheetApp.openById(SPREADSHEET_ID).getSheets().forEach(foglio => {
-    const nomeMese = foglio.getName().trim().toUpperCase();
-    if (isFoglioEscluso(nomeMese)) return;
-    try {
-      // Leggi l'anno dal tab (cella C1); accetta anno corrente e precedente
-      const header = foglio.getRange(1,1,1,3).getValues()[0];
-      const anno   = parseInt(header[2]) || annoCorr;
-      if (anno < annoCorr - 1) return; // ignora tab di anni molto passati
-
-      const cols = rilevaColonne(foglio);
-      if (foglio.getLastRow() < 5) return;
-      const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
-
-      dati.forEach(riga => {
-        const giorno = parseInt(riga[1]);
-        if (!giorno || isNaN(giorno)) return;
-        cols.ruoliCols.forEach(r => {
-          const p = (riga[r.col] || '').trim();
-          if (p) persone.add(p.toUpperCase());
-        });
+  try {
+    const foglioContatti = ss.getSheetByName('CONTATTI');
+    if (foglioContatti && foglioContatti.getLastRow() >= 2) {
+      const righe = foglioContatti.getRange(2, 1, foglioContatti.getLastRow() - 1, 1).getValues();
+      righe.forEach(r => {
+        const nome = canonicalPersonaToken(r[0]);
+        if (nome) persone.add(nome);
       });
-    } catch(e) {}
-  });
+    }
+  } catch(e) {
+    Logger.log('Errore lettura CONTATTI in getPersone: ' + e.message);
+  }
 
-  const risultato = Array.from(persone).sort();
-  try { cache.put('persone_json', JSON.stringify(risultato), 300); } catch(e) {}
+  if (persone.size === 0) {
+    const annoCorr = new Date().getFullYear();
+    ss.getSheets().forEach(foglio => {
+      const nomeMese = foglio.getName().trim().toUpperCase();
+      if (isFoglioEscluso(nomeMese)) return;
+      try {
+        // Leggi l'anno dal tab (cella C1); accetta anno corrente e precedente
+        const header = foglio.getRange(1,1,1,3).getValues()[0];
+        const anno   = parseInt(header[2]) || annoCorr;
+        if (anno < annoCorr - 1) return; // ignora tab di anni molto passati
+
+        const cols = rilevaColonne(foglio);
+        if (foglio.getLastRow() < 5) return;
+        const dati = foglio.getRange(5, 1, foglio.getLastRow() - 4, cols.lastCol).getValues();
+
+        dati.forEach(riga => {
+          const giorno = parseInt(riga[1]);
+          if (!giorno || isNaN(giorno)) return;
+          cols.ruoliCols.forEach(r => {
+            const p = (riga[r.col] || '').trim();
+            if (p) persone.add(p.toUpperCase());
+          });
+        });
+      } catch(e) {}
+    });
+  }
+
+  const risultato = Array.from(persone).sort((a, b) => a.localeCompare(b, 'it'));
+  try { cache.put('persone_v2_json', JSON.stringify(risultato), 300); } catch(e) {}
   return risultato;
 }
 
@@ -530,8 +546,35 @@ function getMeseIndex(nomeTab) {
   return 0;
 }
 
+const PERSONA_ALIASES = {
+  'DEBORAH': 'DEBORA',
+  'FRANCO':  'FRANK',
+  'ANTONIO': 'ANTONINO',
+  'ANTO':    'ANTONINO',
+  'VINCI':   'VINCENZO',
+  'CHRIS':   'CHRISTIAN',
+};
+
 function normalizza(str) {
-  return str.trim().toUpperCase().replace(/\s+/g, ' ');
+  return String(str || '').trim().toUpperCase().replace(/\s+/g, ' ');
+}
+
+function canonicalPersonaToken(str) {
+  const norm = normalizza(
+    String(str || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[*?()[\]]+/g, ' ')
+  );
+  return PERSONA_ALIASES[norm] || norm;
+}
+
+function estraiPersoneDaCella(cell) {
+  const norm = normalizza(String(cell || '').replace(/[*?()[\]]+/g, ' '));
+  if (!norm) return [];
+  return norm
+    .split(/\s*(?:\/|-|,|&|\+)\s*/)
+    .map(t => canonicalPersonaToken(t))
+    .filter(Boolean);
 }
 
 function capitalizza(str) {
@@ -673,7 +716,7 @@ function getHealth() {
   const activeTabsOk = monthlyTabs.some(t => (!t.anno || t.anno >= annoCorr) && t.ruoliCols > 0);
   return {
     ok:               hasBraniDB && activeTabsOk,
-    version:          'v52',
+    version:          'v55',
     hasBraniDB,
     hasContatti,
     sheetsCount:      sheets.length,
@@ -690,6 +733,12 @@ function onEditNotify(e) {
     const foglio = e.range.getSheet();
     const nomeFoglio = foglio.getName().trim().toUpperCase();
 
+    // Aggiornamento CONTATTI: invalida whitelist persone
+    if (nomeFoglio === 'CONTATTI') {
+      CacheService.getScriptCache().remove('persone_v2_json');
+      return;
+    }
+
     // Escludi tab non mensili
     if (isFoglioEscluso(nomeFoglio)) return;
 
@@ -702,7 +751,7 @@ function onEditNotify(e) {
     Logger.log('onEditNotify: modifica su ' + nomeFoglio + ' riga ' + riga);
 
     // Invalida cache per forzare reload dati aggiornati
-    CacheService.getScriptCache().removeAll(['servizi_json', 'persone_json']);
+    CacheService.getScriptCache().removeAll(['servizi_json', 'persone_v2_json']);
 
   } catch(err) {
     Logger.log('onEditNotify error: ' + err.message);

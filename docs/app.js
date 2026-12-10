@@ -137,8 +137,37 @@ if (typeof document !== 'undefined') {
   // ══════════════════════════════════════════════
   // UTILS & HELPERS
   // ══════════════════════════════════════════════
+  const PERSONA_ALIASES = {
+    DEBORAH: 'DEBORA',
+    FRANCO:  'FRANK',
+    ANTONIO: 'ANTONINO',
+    ANTO:    'ANTONINO',
+    VINCI:   'VINCENZO',
+    CHRIS:   'CHRISTIAN',
+  };
+
+  function canonicalPersonaToken(str) {
+    const norm = String(str || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[*?()[\]]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+    return PERSONA_ALIASES[norm] || norm;
+  }
+
+  function extractPersonTokens(cell) {
+    const raw = String(cell || '').replace(/[*?()[\]]+/g, ' ').trim();
+    if (!raw) return [];
+    return raw
+      .split(/\s*(?:\/|-|,|&|\+)\s*/)
+      .map(canonicalPersonaToken)
+      .filter(Boolean);
+  }
+
   function isMe(nome) {
-    return personaFilt && nome && nome.toUpperCase() === personaFilt.toUpperCase();
+    const target = canonicalPersonaToken(personaFilt);
+    return Boolean(target && nome && extractPersonTokens(nome).includes(target));
   }
 
   function fmt(s) {
@@ -169,12 +198,12 @@ if (typeof document !== 'undefined') {
   // ══════════════════════════════════════════════
   // CALENDAR EXPORT HELPERS (Step A)
   // ══════════════════════════════════════════════
-  const NON_EVENT_RE = /^(no\s+yous\s+night|nessuno|nessuna|sospeso|annullato|riposo|chiuso)$/i;
+  const NON_EVENT_RE = /^(no\s+yous\s+night|nessuno|nessuna|sospeso|annullato|riposo|chiuso|life\s+sounds|prove|yous\s+conference|yous\s+night\s+in\s+trasferta)$/i;
 
   function isRealServizio(s) {
     if (!s) return false;
     const turni = Array.isArray(s.turni) ? s.turni : [];
-    const hasValidTurn = turni.some(t => t.persona && !NON_EVENT_RE.test(String(t.persona).trim()));
+    const hasValidTurn = turni.some(t => extractPersonTokens(t.persona).some(tok => !NON_EVENT_RE.test(tok)));
     return hasValidTurn || (Array.isArray(s.brani) && s.brani.length > 0);
   }
 
@@ -232,7 +261,7 @@ if (typeof document !== 'undefined') {
     const grpMap = [['voci', 'Voci'], ['band', 'Band'], ['regia', 'Regia & Media']];
     const squadLines = [];
     for (const [key, label] of grpMap) {
-      const members = turni.filter(t => t.group === key && t.persona && !NON_EVENT_RE.test(String(t.persona).trim()));
+      const members = turni.filter(t => t.group === key && extractPersonTokens(t.persona).some(tok => !NON_EVENT_RE.test(tok)));
       if (members.length) squadLines.push(`${label}: ` + members.map(t => `${t.ruolo} ${t.persona}`).join(' · '));
     }
     if (squadLines.length) lines.push('', 'Squadra:', ...squadLines);
@@ -1078,7 +1107,16 @@ if (typeof document !== 'undefined') {
       sel.appendChild(o);
     });
 
-    if (personaFilt) sel.value = personaFilt;
+    if (personaFilt) {
+      if (!personeList.includes(personaFilt)) {
+        const canon = canonicalPersonaToken(personaFilt);
+        if (personeList.includes(canon)) {
+          personaFilt = canon;
+          try { localStorage.setItem('ts_persona', personaFilt); } catch (e) {}
+        }
+      }
+      sel.value = personaFilt;
+    }
     if (!personaFilt) renderHome();
   }
 
