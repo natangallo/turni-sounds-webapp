@@ -1,7 +1,7 @@
 // Guard: GAS V8 non ha 'self' — questo file non deve essere eseguito da GAS
 if (typeof self === 'undefined') { /* noop in GAS */ } else {
 
-const CACHE = 'turni-sounds-v8';
+const CACHE = 'turni-sounds-v9';
 const OFFLINE_ASSETS = [
   '/turni-sounds-webapp/',
   '/turni-sounds-webapp/index.html',

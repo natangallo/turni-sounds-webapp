@@ -33,6 +33,8 @@ if (typeof document !== 'undefined') {
   let repQuery      = '';
   let sheetServizio = null;
   let isRefreshing  = false;
+  let guideRendered = false;
+  let guideOpener   = null;
 
   // ══════════════════════════════════════════════
   // ICONE PER RUOLO (inline SVG minimalisti)
@@ -506,6 +508,9 @@ if (typeof document !== 'undefined') {
       <div class="home-welcome-title">Chi sei?</div>
       <p class="home-welcome-sub">Tocca il tuo nome qui sotto per vedere i tuoi turni, i brani da preparare e lo storico.</p>
       ${chipsHtml}
+      <button class="onboarding-guide-btn" type="button" data-action="open-guide">
+        <i class="fa-regular fa-circle-question"></i> Come funziona l'app
+      </button>
     </div>`;
   }
 
@@ -531,6 +536,9 @@ if (typeof document !== 'undefined') {
         <div class="home-ciao">Ciao ${esc(nome1)}</div>
         <div class="home-sub">${stats.prossimi} ${stats.prossimi === 1 ? 'turno' : 'turni'} in programma</div>
       </div>
+      <button class="guide-pill-btn" id="guide-open-btn" type="button" data-action="open-guide">
+        <i class="fa-regular fa-circle-question"></i> Guida
+      </button>
     </div>`;
 
     if (prossimo) {
@@ -636,7 +644,15 @@ if (typeof document !== 'undefined') {
       </div>
     </div>`;
 
-    html += `<div id="storico-section"><div class="storico-loading">Carico storico…</div></div>`;
+    html += `<div id="storico-section"><div class="storico-loading">Carico storico…</div></div>
+    <button class="home-guide-footer" type="button" data-action="open-guide">
+      <span class="home-guide-footer-icon"><i class="fa-regular fa-circle-question"></i></span>
+      <span class="home-guide-footer-text">
+        <div class="home-guide-footer-title">Guida &amp; info sull'app</div>
+        <div class="home-guide-footer-sub">Come funzionano turni, scalette e calendario</div>
+      </span>
+      <i class="fa-solid fa-chevron-right home-guide-footer-chev"></i>
+    </button>`;
     el.innerHTML = html;
     loadStorico(personaFilt, false);
   }
@@ -1075,6 +1091,210 @@ if (typeof document !== 'undefined') {
   }
 
   // ══════════════════════════════════════════════
+  // GUIDA RAPIDA APPLE-LIKE (#guide-sheet)
+  // ══════════════════════════════════════════════
+  const GUIDE_CARDS = [
+    {
+      id: 'g-card-1',
+      icon: 'fa-solid fa-user-check',
+      label: 'Scegli chi sei',
+      mockHtml: `
+        <div class="mk-select-bar">
+          <span class="mk-fake-label">Selettore in alto</span>
+          <span class="mk-fake-select">Debora <i class="fa-solid fa-chevron-down" style="font-size:9px;opacity:.6"></i></span>
+        </div>
+        <div class="mk-chips-row">
+          <span class="mk-chip-demo">Antonino</span>
+          <span class="mk-chip-demo is-active">Debora</span>
+          <span class="mk-chip-demo">Luca</span>
+          <span class="mk-chip-demo">Mauro</span>
+        </div>`,
+      copyHtml: `Al primo accesso tocca il tuo nome in <strong>Io</strong> per personalizzare l'app. Puoi cambiarlo quando vuoi dal menu in alto a destra: il profilo resta salvato sul dispositivo ed evidenzia automaticamente il tuo nome in ogni turno.`
+    },
+    {
+      id: 'g-card-2',
+      icon: 'fa-solid fa-house',
+      label: 'La tua dashboard "Io"',
+      mockHtml: `
+        <div class="mk-mini-card">
+          <div class="mk-dash-top">
+            <div class="home-card-datepill" style="min-width:42px;padding:6px 8px">
+              <div class="num" style="font-size:18px">13</div>
+              <div class="mon" style="font-size:9px">Dic</div>
+            </div>
+            <div>
+              <div style="font-size:9px;font-weight:800;color:var(--voci);text-transform:uppercase">Tra 3 giorni</div>
+              <div style="font-size:14px;font-weight:900;color:var(--txt)">DOMENICA</div>
+              <span class="chip chip-flat-band" style="font-size:10px;padding:3px 7px;margin-top:3px">TASTIERE</span>
+            </div>
+          </div>
+          <div class="mk-dash-stats">
+            <div class="mk-dash-stat">
+              <div class="mk-dash-stat-val">3</div>
+              <div class="mk-dash-stat-lbl">Prossimi</div>
+            </div>
+            <div class="mk-dash-stat">
+              <div class="mk-dash-stat-val">8</div>
+              <div class="mk-dash-stat-lbl">Storico 90gg</div>
+            </div>
+          </div>
+        </div>`,
+      copyHtml: `In <strong>Io</strong> vedi subito il tuo prossimo servizio con conto alla rovescia, ruolo, compagni di squadra e brani da preparare. Più in basso trovi i turni in arrivo e lo <strong>Storico</strong> degli ultimi servizi svolti.`
+    },
+    {
+      id: 'g-card-3',
+      icon: 'fa-solid fa-calendar-days',
+      label: 'Tutti gli Eventi e Dettagli',
+      mockHtml: `
+        <div class="mk-mini-card">
+          <div class="mk-team-stack">
+            <div class="mk-team-row voci"><i class="fa-solid fa-microphone"></i> Heisel <span class="mk-team-role">Voce 1</span></div>
+            <div class="mk-team-row me"><i class="fa-solid fa-keyboard"></i> Natan <span class="mk-team-role">Tastiere</span></div>
+            <div class="mk-team-row band"><i class="fa-solid fa-guitar"></i> Mauro <span class="mk-team-role">Basso</span></div>
+            <div class="mk-team-row regia"><i class="fa-solid fa-sliders"></i> Mario <span class="mk-team-role">Mixer</span></div>
+          </div>
+        </div>`,
+      copyHtml: `In <strong>Eventi</strong> consulti la formazione di ogni servizio divisa per colore (<strong>Voci</strong>, <strong>Band</strong>, <strong>Regia &amp; Media</strong>). Tocca qualsiasi scheda per aprire i dettagli completi con <strong>note</strong> e <strong>pulizia palco</strong>.
+        <span class="guide-copy-note">L'app è di sola lettura: cambi turno e sostituzioni continuano a gestirsi su WhatsApp.</span>`
+    },
+    {
+      id: 'g-card-4',
+      icon: 'fa-solid fa-music',
+      label: 'Scaletta & Repertorio YouTube',
+      mockHtml: `
+        <div class="mk-song-row">
+          <div class="mk-song-num">1</div>
+          <div class="mk-song-title">Tu lo farai</div>
+          <div class="mk-tona">G</div>
+          <div class="mk-yt"><i class="fa-brands fa-youtube"></i></div>
+        </div>
+        <div class="mk-yt-all"><i class="fa-brands fa-youtube"></i> Apri playlist su YouTube</div>
+        <div class="mk-search"><i class="fa-solid fa-magnifying-glass"></i> Cerca per titolo o tonalità…</div>`,
+      copyHtml: `In <strong>Scaletta</strong> trovi i brani del prossimo servizio con tonalità e link YouTube; con <strong>Apri playlist su YouTube</strong> li ascolti tutti in sequenza. In <strong>Repertorio</strong> cerchi qualsiasi brano per titolo o tonalità.`
+    },
+    {
+      id: 'g-card-5',
+      icon: 'fa-regular fa-calendar-check',
+      label: 'Aggiungi al tuo Calendario',
+      mockHtml: `
+        <div class="mk-cal-meta">
+          <i class="fa-regular fa-clock"></i>
+          <span>Indicativo: <strong>Sab 18–20 · Dom 10–12</strong></span>
+        </div>
+        <div class="mk-cal-btns">
+          <div class="mk-cal-b pri"><i class="fa-brands fa-apple"></i> Iscriviti iOS</div>
+          <div class="mk-cal-b"><i class="fa-brands fa-google"></i> Google Cal</div>
+        </div>`,
+      copyHtml: `<strong>Apple / iOS:</strong> in <strong>Io</strong> tocca <strong>Iscriviti su Apple / iOS</strong> per ricevere tutti i tuoi turni in automatico sul calendario. <strong>Google Calendar:</strong> apri un evento e tocca <strong>Google Calendar</strong> per aggiungerlo con squadra e scaletta.
+        <span class="guide-copy-note">Gli orari Sab 18–20 e Dom 10–12 sono segnaposto indicativi; eventuali variazioni arrivano in chat.</span>`
+    },
+    {
+      id: 'g-card-6',
+      icon: 'fa-solid fa-mobile-screen-button',
+      label: 'App su Home, Tema & Dati',
+      mockHtml: `
+        <div class="mk-sys-grid">
+          <div class="mk-sys-tile">
+            <i class="fa-solid fa-arrow-up-from-bracket"></i>
+            <span>Aggiungi a Home</span>
+          </div>
+          <div class="mk-sys-tile">
+            <i class="fa-solid fa-circle-half-stroke"></i>
+            <span>Auto · Scuro · Chiaro</span>
+          </div>
+          <div class="mk-sys-tile">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Aggiorna ora</span>
+          </div>
+        </div>`,
+      copyHtml: `<strong>Installa su Home:</strong> su iPhone (Safari) usa <em>Condividi → Aggiungi alla schermata Home</em>; su Android (Chrome) <em>⋮ → Installa app</em>. L'icona tema in alto alterna <strong>Auto</strong>, <strong>Scuro</strong> e <strong>Chiaro</strong>; le frecce forzano il ricaricamento dal foglio.`
+    }
+  ];
+
+  function renderGuideContent() {
+    if (guideRendered) return;
+    const bodyEl = document.getElementById('guide-body');
+    const dotsEl = document.getElementById('guide-dots');
+    if (!bodyEl || !dotsEl) return;
+
+    dotsEl.innerHTML = GUIDE_CARDS.map((c, idx) =>
+      `<button class="guide-dot${idx === 0 ? ' active' : ''}" type="button" data-guide-idx="${idx}" aria-label="Scheda ${idx + 1}: ${esc(c.label)}" title="${idx + 1}. ${esc(c.label)}"></button>`
+    ).join('');
+
+    bodyEl.innerHTML = GUIDE_CARDS.map((c, idx) => `
+      <section class="guide-card" id="${c.id}">
+        <div class="guide-card-head">
+          <div class="guide-card-badge"><i class="${c.icon}"></i></div>
+          <div>
+            <div class="guide-card-num">Scheda ${idx + 1}</div>
+            <div class="guide-card-title">${c.label}</div>
+          </div>
+        </div>
+        <div class="guide-mock" aria-hidden="true">${c.mockHtml}</div>
+        <p class="guide-copy">${c.copyHtml}</p>
+      </section>
+    `).join('');
+
+    guideRendered = true;
+  }
+
+  function setActiveGuideDot(idx) {
+    document.querySelectorAll('#guide-dots .guide-dot').forEach((d, i) => {
+      d.classList.toggle('active', i === idx);
+    });
+  }
+
+  function updateGuideDotsFromScroll() {
+    const bodyEl = document.getElementById('guide-body');
+    const cards  = bodyEl ? Array.from(bodyEl.querySelectorAll('.guide-card')) : [];
+    if (!bodyEl || !cards.length) return;
+    const maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
+    if (maxScroll > 0 && bodyEl.scrollTop >= maxScroll - 8) {
+      setActiveGuideDot(cards.length - 1);
+      return;
+    }
+    const anchor = bodyEl.scrollTop + bodyEl.clientHeight * 0.28;
+    let activeIdx = 0;
+    cards.forEach((card, i) => {
+      if (card.offsetTop <= anchor) activeIdx = i;
+    });
+    setActiveGuideDot(activeIdx);
+  }
+
+  function openGuide(opener) {
+    if (document.getElementById('bottom-sheet')?.classList.contains('open')) {
+      closeSheet();
+    }
+    renderGuideContent();
+    guideOpener = opener || document.activeElement;
+
+    const bodyEl = document.getElementById('guide-body');
+    if (bodyEl) bodyEl.scrollTop = 0;
+    setActiveGuideDot(0);
+
+    document.getElementById('guide-backdrop')?.classList.add('open');
+    document.getElementById('guide-sheet')?.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    const closeBtn = document.getElementById('guide-close-btn');
+    if (closeBtn && closeBtn.focus) closeBtn.focus({ preventScroll: true });
+  }
+
+  function closeGuide() {
+    const gs = document.getElementById('guide-sheet');
+    if (!gs || !gs.classList.contains('open')) return;
+    document.getElementById('guide-backdrop')?.classList.remove('open');
+    gs.classList.remove('open');
+    if (!document.getElementById('bottom-sheet')?.classList.contains('open')) {
+      document.body.style.overflow = '';
+    }
+    if (guideOpener && document.contains(guideOpener) && guideOpener.focus) {
+      guideOpener.focus({ preventScroll: true });
+    }
+    guideOpener = null;
+  }
+
+  // ══════════════════════════════════════════════
   // DATA PIPELINE (BOOT & REFRESH)
   // ══════════════════════════════════════════════
   function renderAll() {
@@ -1247,9 +1467,54 @@ if (typeof document !== 'undefined') {
       }
     });
 
+    document.getElementById('guide-backdrop')?.addEventListener('click', closeGuide);
+    document.getElementById('guide-close-btn')?.addEventListener('click', closeGuide);
+    document.getElementById('guide-done-btn')?.addEventListener('click', closeGuide);
+
+    const guideSheet = document.getElementById('guide-sheet');
+    const guideBody  = document.getElementById('guide-body');
+    guideBody?.addEventListener('scroll', updateGuideDotsFromScroll, { passive: true });
+
+    document.getElementById('guide-dots')?.addEventListener('click', e => {
+      const dot = e.target.closest('[data-guide-idx]');
+      if (!dot) return;
+      const idx = Number(dot.dataset.guideIdx);
+      setActiveGuideDot(idx);
+      const card = document.getElementById(`g-card-${idx + 1}`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    let gStartX = 0;
+    let gStartY = 0;
+    let gStartScroll = 0;
+    let gFromHandle = false;
+    guideSheet?.addEventListener('touchstart', e => {
+      gStartX = e.touches[0].clientX;
+      gStartY = e.touches[0].clientY;
+      gStartScroll = guideBody ? guideBody.scrollTop : 0;
+      gFromHandle = Boolean(e.target.closest('#guide-handle'));
+    }, { passive: true });
+    guideSheet?.addEventListener('touchend', e => {
+      const dy = e.changedTouches[0].clientY - gStartY;
+      const dx = Math.abs(e.changedTouches[0].clientX - gStartX);
+      if ((gFromHandle || gStartScroll <= 0) && dy > 80 && dy > dx * 1.5) closeGuide();
+    }, { passive: true });
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (guideSheet?.classList.contains('open')) closeGuide();
+      else if (sheet?.classList.contains('open')) closeSheet();
+    });
+
     // Event delegation su #content (stopPropagation implicito sui link <a>)
     document.getElementById('content')?.addEventListener('click', e => {
       if (e.target.closest('a')) return;
+
+      const guideBtn = e.target.closest('[data-action="open-guide"]');
+      if (guideBtn) {
+        openGuide(guideBtn);
+        return;
+      }
 
       const copyBtn = e.target.closest('[data-action="copy-ics-url"]');
       if (copyBtn) {
