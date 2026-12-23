@@ -14,7 +14,7 @@ Evolution API: `http://10.10.30.108` (porta `80` Traefik; istanza condivisa `ser
 | `WF5` (live su n8n) | `OeObYKoejgMGMvTM` | Calendar ICS Feed | ✅ **ATTIVO** | Webhook GET `/webhook/turni-sounds-ics` | Feed `text/calendar` RFC 5545 (`Sab 18-20`, `Dom 10-12`, infrasettimanali All-Day, filtro `?persona=`) |
 | `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | ⏸️ **SOSPESO** | Lunedì 18:00 (`Europe/Rome`) | Finestra 7 gg (solo chi è di turno) + link calendario `WF5` su `service`, sospeso in POC |
 | `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Weekend & Playlist | ⏸️ **SOSPESO** | Venerdì 07:00 (`Europe/Rome`) | Solo chi è di turno (`Ven–Dom`) con scaletta + playlist YouTube su `service`, sospeso in POC |
-| `WF6` (live su n8n) | `x14BV66nACRnovNY` | Broadcast Pubblicazione | ⏸️ **SOSPESO** | Sub-workflow da `Master Router WA` | Solo `SAMANTA` su `service` con `/pubblica` + cooldown 6h → broadcast a tutti (`disabled` su router in POC) |
+| `WF6` (live su n8n) | `x14BV66nACRnovNY` | Broadcast & Diff Modifiche | ⏸️ **SOSPESO** | Sub-workflow da `Master Router WA` | Solo `SAMANTA` su `service`: `/pubblica` + `/aggiornamento` (`/aggiorna`) con snapshot MongoDB (`disabled` su router in POC) |
 | `WF4-inbound-wa-handler.json` | `cmeLaYrTABrJ1IM8` | Inbound WA Handler | 🗄️ ARCHIVIATO | Webhook POST | Inattivo: su `+39 353 461 4794` la bidirezionalità resta riservata a PMI |
 | `UTILITY-fetch-wa-groups.json` | `RK5tJnEAFsGf1Cbk` | Fetch WA Groups | 🔵 MANUAL | Manuale | Utility per recuperare group JID |
 
@@ -68,9 +68,11 @@ Ogni venerdì alle 07:00 (`0 7 * * 5`, `Europe/Rome`) controlla i servizi del we
 
 ---
 
-## WF6 — Broadcast Pubblicazione (`Nuovi turni pubblicati`)
+## WF6 — Broadcast Pubblicazione & Diff Modifiche (`/pubblica` · `/aggiornamento`)
 
-Sub-workflow invocato da `Master Router WA` (`CEe49omnolfDTxS5`, attualmente `disabled` durante il POC): quando `SAMANTA` scrive **`/pubblica`** su `service` (cooldown `6h`), invia a **tutti** i contatti con `NOTIFICHE=SI` l'avviso fisso asettico con link app + link calendario personale `WF5`, poi invia conferma a Samanta. Tutti gli altri mittenti sono ignorati silenziosamente.
+Sub-workflow invocato da `Master Router WA` (`CEe49omnolfDTxS5`, attualmente `disabled` durante il POC) con stato persistito su **MongoDB CT 108** (`turni_sounds_state`, `stateKey: "published_snapshot"`). Accetta esclusivamente `SAMANTA` su `service` (tutti gli altri mittenti sono ignorati silenziosamente):
+- **`/pubblica`** (cooldown `6h`): invia a **tutti** i contatti con `NOTIFICHE=SI` l'avviso fisso asettico con link app + link calendario personale `WF5`, salva lo snapshot su MongoDB e conferma a Samanta.
+- **`/aggiornamento`** (alias **`/aggiorna`**): confronta `getServiziJSON` con lo snapshot salvato su MongoDB e avvisa **solo** chi è stato aggiunto, rimosso o spostato di ruolo (`➕`/`➖`/`🔄`), poi aggiorna lo snapshot e conferma a Samanta.
 
 ---
 
