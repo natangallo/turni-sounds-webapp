@@ -1,8 +1,8 @@
 # n8n Workflows — Turni Sounds Webapp
 
 Cartella di versionamento dei workflow n8n del progetto **Turni Sounds**.  
-Instance URL: `https://n8n.resetonline.eu`  
-Evolution API: `http://10.10.30.108:8080`
+Instance URL: `https://n8n.resetonline.eu` (`TZ=Europe/Berlin`, workflow impostati con `timezone: Europe/Rome`)  
+Evolution API: `http://10.10.30.108` (porta `80` Traefik; istanza condivisa `service` `+39 353 461 4794`)
 
 ---
 
@@ -12,9 +12,9 @@ Evolution API: `http://10.10.30.108:8080`
 |------|--------|------|-------|---------|------|
 | `WF0-keep-alive.json` | `AeYAwOK0xHoAE1LS` | GAS Keep-Alive & Health Watchdog | ✅ **ATTIVO** | Ogni 14 min | Keep-alive + check `?action=health` con alert/recovery email (`Error Workflow` collegato) |
 | `WF5` (live su n8n) | `OeObYKoejgMGMvTM` | Calendar ICS Feed | ✅ **ATTIVO** | Webhook GET `/webhook/turni-sounds-ics` | Feed `text/calendar` RFC 5545 (`Sab 18-20`, `Dom 10-12`, infrasettimanali All-Day, filtro `?persona=`) |
-| `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | 🔴 INACTIVE | Giovedì 18:00 | Attende tab `CONTATTI` + numero WA `sounds-torino` |
-| `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Pre-Servizio | 🔴 INACTIVE | Ogni giorno 9:00 | Attende tab `CONTATTI` + numero WA `sounds-torino` |
-| `WF4-inbound-wa-handler.json` | `cmeLaYrTABrJ1IM8` | Inbound WA Handler | 🔴 INACTIVE | Webhook POST | Attende numero WA `sounds-torino` |
+| `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | ✅ **ATTIVO** | Giovedì 18:00 (`Europe/Rome`) | Allineato a istanza `service` (`$env.EVOLUTION_SERVICE_TOKEN`), batch + Wait 2–5s, messaggi asettici |
+| `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Pre-Servizio | ✅ **ATTIVO** | Ogni giorno 09:30 (`Europe/Rome`) | Reminder `T-1` su istanza `service`, batch + Wait 2–5s, scaletta completa |
+| `WF4-inbound-wa-handler.json` | `cmeLaYrTABrJ1IM8` | Inbound WA Handler | 🗄️ ARCHIVIATO | Webhook POST | Inattivo: su `+39 353 461 4794` la bidirezionalità resta riservata a PMI |
 | `UTILITY-fetch-wa-groups.json` | `RK5tJnEAFsGf1Cbk` | Fetch WA Groups | 🔵 MANUAL | Manuale | Utility per recuperare group JID |
 
 > **Nota su `WF1` (Change Detection & Alert):** esiste su n8n in stato disattivo (`active: false`) ma non è versionato qui e **non va attivato** — le notifiche di modifica turni restano manuali in community.
@@ -49,52 +49,27 @@ Evolution API: `http://10.10.30.108:8080`
 
 ## WF2 — Digest Settimanale
 
-Ogni giovedì alle 18:00 invia a ogni musicista il riepilogo dei turni nei prossimi 30 giorni via WhatsApp.
+Ogni giovedì alle 18:00 (`0 18 * * 4`, `Europe/Rome` — prima delle prove del venerdì) invia a ogni musicista il riepilogo asettico dei turni nei prossimi 30 giorni via WhatsApp (istanza `service`, `Split In Batches` + `Wait 2–5s`).
 
 ```
-▶ Giovedì 18:00
-  ├─ Fetch getServiziJSON
-  ├─ Fetch getContatti
-  └─ Build Digest → Invia WA per persona
+▶ Giovedì 18:00 → Fetch getServiziJSON → Fetch getContatti → Build Digest → IF destinatari → Loop + Wait 2–5s → Invia WA (service)
 ```
-
-**Prerequisiti:**
-- Tab `CONTATTI` nel Google Sheet (Samanta deve crearlo)
-- Istanza Evolution API `sounds-torino` attiva
-- TinyURL nei messaggi: `tinyurl.com/CALENDARIO-TURNI-SOUNDS` ✅
 
 ---
 
 ## WF3 — Reminder Pre-Servizio
 
-Ogni giorno alle 9:00 controlla se ci sono servizi tra 2 giorni e manda reminder individuale.
+Ogni giorno alle 09:30 (`30 9 * * *`, `Europe/Rome`) controlla se ci sono servizi **il giorno successivo (`T-1`)** e manda il reminder individuale con scaletta completa via istanza `service` (`Split In Batches` + `Wait 2–5s`).
 
 ```
-▶ Ogni giorno 9:00
-  ├─ Fetch getServiziJSON
-  ├─ Fetch getContatti
-  └─ Filtra servizi tra 2 giorni → IF destinatari → Invia WA
+▶ Ogni giorno 09:30 → Fetch getServiziJSON → Fetch getContatti → Filtra servizi domani → IF destinatari → Loop + Wait 2–5s → Invia WA (service)
 ```
-
-**Prerequisiti:** stessi di WF2
 
 ---
 
-## WF4 — Inbound WhatsApp Handler
+## WF4 — Inbound WhatsApp Handler (archiviato)
 
-Risponde ai messaggi in arrivo sull'istanza `sounds-torino` con info su turni e scaletta.
-
-```
-▶ Webhook POST /webhook/turni-sounds-wa-inbound
-  └─ Process & Reply
-      ├─ "quando suono?" → prossimi 4 servizi
-      ├─ "scaletta" → scaletta prossimo servizio
-      └─ default → help message
-```
-
-**Prerequisiti:**
-- Istanza `sounds-torino` Evolution API attiva
-- Configurare webhook Evolution API → URL n8n webhook
+Resta inattivo: l'istanza condivisa `service` (`+39 353 461 4794`) è riservata all'interazione bidirezionale PMI, mentre Turni Sounds la utilizza esclusivamente come canale di notifica asettico in uscita.
 
 ---
 
@@ -104,13 +79,11 @@ Workflow manuale per recuperare i group JID. Eseguire dall'UI n8n quando serve t
 
 ---
 
-## Procedura per attivare WF2/3/4
+## Stato attivazione `WF2` / `WF3`
 
-1. Creare istanza `sounds-torino` su Evolution API
-2. Associare numero WhatsApp dedicato
-3. Aggiornare WF4: configurare webhook Evolution API → `https://n8n.resetonline.eu/webhook/turni-sounds-wa-inbound`
-4. Attivare WF2, WF3, WF4 su UI n8n (già configurati con istanza `sounds-torino`)
-5. Eseguire UTILITY per recuperare group JID (se necessario per future feature)
+1. Istanza `service` (`+39 353 461 4794`) attiva su Evolution API (`http://10.10.30.108`) senza webhook (solo uscita per Turni Sounds).
+2. Env `$env.EVOLUTION_SERVICE_TOKEN` configurata su Coolify (`n8n`).
+3. `WF2` e `WF3` validati (`0` errori), testati su `+393333373757` e **attivati in produzione** il `23/12/2026`.
 
 ---
 
@@ -131,4 +104,4 @@ Base URL: `https://script.google.com/macros/s/AKfycbwUddvhBsROuxgGTCDs6UTtq-0bCf
 
 ---
 
-*Ultimo aggiornamento: 2026-12-01 — GAS deployment v53*
+*Ultimo aggiornamento: 2026-12-23 — GAS deployment v56 · n8n WF2/WF3 allineati a istanza `service`*
