@@ -12,7 +12,7 @@ L'app separa il foglio di lavoro del team da una vista rapida mobile-first in so
 1. **Il responsabile compila i turni** su un Google Sheet (un tab per ogni mese + catalogo `DATABASE BRANI`)
 2. **Google Apps Script (`Code.gs`)** espone gli endpoint JSON in sola lettura (`spreadsheets.readonly`) con cache lato server
 3. **GitHub Pages (`docs/`)** serve la PWA statica (`HTML/CSS/JS` + Service Worker) che legge i dati via `fetch()`
-4. **n8n (`WF0` + `WF5`)** mantiene caldo e monitorato il backend GAS (`?action=health` ogni 14 min) ed espone il feed calendario `webcal://` / `.ics` (`WF5`); altri workflow WhatsApp (`WF2`/`WF3`/`WF4`) restano predisposti per invii/bot su numero dedicato
+4. **n8n (`WF0` + `WF5`)** mantiene caldo e monitorato il backend GAS (`?action=health` ogni 14 min) ed espone il feed calendario `webcal://` / `.ics` (`WF5`); le notifiche WhatsApp (`WF2` Lunedì 18:00, `WF3` Venerdì 07:00 + playlist YT, `WF6` broadcast pubblicazione) sono predisposte sull'istanza Evolution `service` (`+39 353 461 4794`) e sospese durante la fase POC ristretta
 
 ### Architettura
 
@@ -20,18 +20,18 @@ L'app separa il foglio di lavoro del team da una vista rapida mobile-first in so
 Google Sheets (Single Source of Truth — sola lettura)
   ├── Tab mensili (turni, ruoli, brani, note, pulizia)
   ├── DATABASE BRANI (titolo, tonalità, URL YouTube)
-  └── CONTATTI (opzionale: NOME | TELEFONO | NOTIFICHE)
+  └── CONTATTI (live: NOME | TELEFONO | NOTIFICHE)
         │
         ▼ (spreadsheets.readonly + CacheService)
-Google Apps Script — Code.gs (REST API + redirect HTML)
+Google Apps Script — Code.gs (REST API v56 + redirect HTML)
   ├── ?action=getServizi / getServiziJSON / getPersone / getStorico / getRepertorio / health
   └── ?action=getContatti&token=... / ?debug=1&token=...
         ▲                                     ▲
-        │ fetch()                             │ ping ogni 14 min (WF0) + bot/digest
+        │ fetch()                             │ ping ogni 14 min (WF0) + feed ICS + notifiche WA
         │                                     │
 GitHub Pages — docs/                    n8n + Evolution API (n8n/)
   ├── docs/index.html + styles.css + app.js ├── WF0 attivo (Keep-Alive + Health) · WF5 attivo (ICS Feed)
-  ├── docs/sw.js (cache versionata + bypass GAS/n8n)└── WF2/3/4 in attesa numero dedicato
+  ├── docs/sw.js (cache versionata + bypass GAS/n8n)└── WF2/3/6 pronti su istanza service (sospesi in POC) · WF4 archiviato
   └── docs/manifest.json + docs/icons/
 ```
 
@@ -42,7 +42,7 @@ L'URL della Web App Google Apps Script, quando aperto senza parametri, esegue un
 ## Funzionalità (`docs/index.html`)
 
 ### 4 tab di navigazione
-- **Io (Dashboard personale)**: selezionato il proprio nome dal menu in alto (salvato in `localStorage`), mostra avatar iniziale, prossimi turni con countdown in giorni, gruppo/colleghi del prossimo servizio (`Con te`), statistiche rapide, link **"Apri playlist su YouTube"**, card **Sincronizza calendario** (`webcal://` per Apple/iOS + copia URL `.ics` filtrato) e **Storico servizi** (ultimi 90 giorni, max 10 record via `?action=getStorico`).
+- **Io (Dashboard personale)**: selezionato il proprio nome dal menu in alto (salvato in `localStorage`), mostra avatar iniziale, prossimi turni con countdown in giorni, gruppo/colleghi del prossimo servizio (`Con te`), statistiche rapide, link **"Apri playlist su YouTube"**, card **Sincronizza calendario** (`webcal://` per Apple/iOS + copia URL `.ics` filtrato), **Storico servizi** (ultimi 90 giorni, max 10 record via `?action=getStorico`) e **Guida Rapida** (`#guide-sheet`, 7 schede su turni, scalette, calendario e notifiche WhatsApp).
 - **Eventi**: card principale del prossimo servizio con team raggruppato per fascia (**Voci** / **Band** / **Regia & Media**) e scaletta inline, seguita dalle card compatte degli eventi successivi; ogni card apre un **bottom sheet** con dettagli completi, note, pulizia palco, playlist YouTube e export calendario singolo (**Google Calendar** + file **`.ics`** con orari segnaposto `Sab 18–20` / `Dom 10–12` / infrasettimanali All-Day).
 - **Scaletta**: mostra la scaletta del primo servizio con brani inseriti (con avviso se il prossimo servizio cronologico non ha ancora una scaletta), tonalità, link YouTube per singolo brano e bottone **"Apri playlist su YouTube"**.
 - **Repertorio**: catalogo alfabetico completo letto da `DATABASE BRANI` (`?action=getRepertorio`) con barra di ricerca istantanea per titolo/tonalità e link YouTube.
@@ -50,7 +50,7 @@ L'URL della Web App Google Apps Script, quando aperto senza parametri, esegue un
 ### Caratteristiche tecniche client
 - **Tema automatico e manuale**: `auto | dark | light` salvato in `localStorage` (`auto` segue il sistema operativo e applica la modalità scura tra le `20:00` e le `07:00`).
 - **Stale-while-revalidate**: mostra subito i dati salvati in `localStorage` al caricamento e aggiorna in background dalle API GAS.
-- **Elenco persone completo**: `getPersone()` legge tutti i tab mensili dell'anno corrente e precedente senza filtro sui soli turni futuri.
+- **Elenco persone completo**: `getPersone()` legge la whitelist pulita dal tab `CONTATTI` (con fallback ai tab mensili dell'anno corrente e precedente).
 - **PWA installabile**: manifest dedicato (`docs/manifest.json`), icone (`docs/icons/`) e Service Worker (`docs/sw.js`, cache versionata `turni-sounds-v*`) che lascia passare in rete tutte le chiamate GAS.
 
 ---
@@ -62,12 +62,12 @@ Base URL: endpoint `/exec` del deployment Google Apps Script.
 | Parametro | Descrizione | Cache GAS | Accesso |
 |-----------|-------------|-----------|---------|
 | *(nessuno)* | Pagina HTML di redirect verso GitHub Pages | — | Pubblico |
-| `?action=getServizi` | Servizi futuri (`oggi` → `+90 gg`) per il frontend | 300s | Pubblico |
-| `?action=getServiziJSON` | Servizi futuri normalizzati per automazioni n8n (`data_iso`, `voci`, `band`, `regia`, `brani`) | 300s (via `getServiziProssimi`) | Pubblico |
-| `?action=getPersone` | Lista univoca nomi dai tab mensili (anno corrente e precedente) | 300s | Pubblico |
-| `?action=getStorico&persona=NOME` | Storico servizi passati della persona (ultimi `90 gg`, max `10`) | — | Pubblico |
+| `?action=getServizi` | Servizi futuri (`oggi` → `+90 gg`) per il frontend | 960s | Pubblico |
+| `?action=getServiziJSON` | Servizi futuri normalizzati per automazioni n8n (`data_iso`, `voci`, `band`, `regia`, `brani`) | 960s (via `getServiziProssimi`) | Pubblico |
+| `?action=getPersone` | Whitelist pulita dal tab `CONTATTI` (fallback sui tab mensili) | 960s | Pubblico |
+| `?action=getStorico&persona=NOME` | Storico servizi passati della persona (ultimi `90 gg`, max `10`) | 300s | Pubblico |
 | `?action=getRepertorio` | Catalogo completo brani da `DATABASE BRANI` | 600s | Pubblico |
-| `?action=health` | Health-check struttura foglio (nessun dato personale) | — | Pubblico |
+| `?action=health` | Health-check struttura foglio + cache warming (nessun dato personale) | — | Pubblico |
 | `?action=getContatti&token=...` | Legge il tab `CONTATTI` per notifiche n8n | — | Protetto da token |
 | `?debug=1&token=...` | Dump diagnostico lookup brani | — | Protetto da token |
 
@@ -115,7 +115,7 @@ Etichette speciali (posizione libera nel foglio):
 
 Se la colonna D è vuota, `getBraniDB()` costruisce automaticamente le chiavi da `A + B` e dal solo titolo normalizzato.
 
-### Tab "CONTATTI" (opzionale, per automazioni WA)
+### Tab "CONTATTI" (attivo per whitelist app + automazioni WA)
 
 | Colonna A | Colonna B | Colonna C |
 |-----------|-----------|-----------|
@@ -158,7 +158,7 @@ const FOGLI_ESCLUSI = ['DATABASE BRANI', 'CONTATTI', 'User settings', 'LEGENDA',
 - Richiede il secret repository `CLASPRC_JSON` con il contenuto di `~/.clasprc.json`
 
 ### 4. Automazioni n8n (opzionale)
-Vedi [`n8n/README.md`](n8n/README.md) per keep-alive (`WF0`) e workflow WhatsApp (`WF2`/`WF3`/`WF4` + `UTILITY`).
+Vedi [`n8n/README.md`](n8n/README.md) per keep-alive (`WF0`), feed `.ics` (`WF5`), notifiche WhatsApp (`WF2`/`WF3`/`WF6`) e utility.
 
 ---
 

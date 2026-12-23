@@ -12,8 +12,9 @@ Evolution API: `http://10.10.30.108` (porta `80` Traefik; istanza condivisa `ser
 |------|--------|------|-------|---------|------|
 | `WF0-keep-alive.json` | `AeYAwOK0xHoAE1LS` | GAS Keep-Alive & Health Watchdog | ✅ **ATTIVO** | Ogni 14 min | Keep-alive + check `?action=health` con alert/recovery email (`Error Workflow` collegato) |
 | `WF5` (live su n8n) | `OeObYKoejgMGMvTM` | Calendar ICS Feed | ✅ **ATTIVO** | Webhook GET `/webhook/turni-sounds-ics` | Feed `text/calendar` RFC 5545 (`Sab 18-20`, `Dom 10-12`, infrasettimanali All-Day, filtro `?persona=`) |
-| `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | ✅ **ATTIVO** | Giovedì 18:00 (`Europe/Rome`) | Allineato a istanza `service` (`$env.EVOLUTION_SERVICE_TOKEN`), batch + Wait 2–5s, messaggi asettici |
-| `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Pre-Servizio | ✅ **ATTIVO** | Ogni giorno 09:30 (`Europe/Rome`) | Reminder `T-1` su istanza `service`, batch + Wait 2–5s, scaletta completa |
+| `WF2-digest-settimanale.json` | `xfRXjlDAlMVKvXHD` | Digest Settimanale | ⏸️ **SOSPESO** | Lunedì 18:00 (`Europe/Rome`) | Finestra 7 gg (solo chi è di turno) + link calendario `WF5` su `service`, sospeso in POC |
+| `WF3-reminder-pre-servizio.json` | `3jtbBfcxmuY3W3QP` | Reminder Weekend & Playlist | ⏸️ **SOSPESO** | Venerdì 07:00 (`Europe/Rome`) | Solo chi è di turno (`Ven–Dom`) con scaletta + playlist YouTube su `service`, sospeso in POC |
+| `WF6` (live su n8n) | `x14BV66nACRnovNY` | Broadcast Pubblicazione | ⏸️ **SOSPESO** | Sub-workflow da `Master Router WA` | Solo `SAMANTA` su `service` con `/pubblica` + cooldown 6h → broadcast a tutti (`disabled` su router in POC) |
 | `WF4-inbound-wa-handler.json` | `cmeLaYrTABrJ1IM8` | Inbound WA Handler | 🗄️ ARCHIVIATO | Webhook POST | Inattivo: su `+39 353 461 4794` la bidirezionalità resta riservata a PMI |
 | `UTILITY-fetch-wa-groups.json` | `RK5tJnEAFsGf1Cbk` | Fetch WA Groups | 🔵 MANUAL | Manuale | Utility per recuperare group JID |
 
@@ -49,21 +50,27 @@ Evolution API: `http://10.10.30.108` (porta `80` Traefik; istanza condivisa `ser
 
 ## WF2 — Digest Settimanale
 
-Ogni giovedì alle 18:00 (`0 18 * * 4`, `Europe/Rome` — prima delle prove del venerdì) invia a ogni musicista il riepilogo asettico dei turni nei prossimi 30 giorni via WhatsApp (istanza `service`, `Split In Batches` + `Wait 2–5s`).
+Ogni lunedì alle 18:00 (`0 18 * * 1`, `Europe/Rome`) invia **solo a chi è di turno nella settimana entrante (`7 giorni`)** un riepilogo asettico via WhatsApp con link all'app e link personale di sincronizzazione calendario `WF5` (istanza `service`, `Split In Batches` + `Wait 2–5s`).
 
 ```
-▶ Giovedì 18:00 → Fetch getServiziJSON → Fetch getContatti → Build Digest → IF destinatari → Loop + Wait 2–5s → Invia WA (service)
+▶ Lunedì 18:00 → Fetch getServiziJSON → Fetch getContatti → Build Digest (7 gg) → IF destinatari → Loop + Wait 2–5s → Invia WA (service)
 ```
 
 ---
 
-## WF3 — Reminder Pre-Servizio
+## WF3 — Reminder Weekend & Playlist
 
-Ogni giorno alle 09:30 (`30 9 * * *`, `Europe/Rome`) controlla se ci sono servizi **il giorno successivo (`T-1`)** e manda il reminder individuale con scaletta completa via istanza `service` (`Split In Batches` + `Wait 2–5s`).
+Ogni venerdì alle 07:00 (`0 7 * * 5`, `Europe/Rome`) controlla i servizi del weekend (`Ven–Dom`) e invia **solo a chi è di turno** un promemoria via WhatsApp con ruolo, scaletta completa e **link diretto alla playlist YouTube** dei brani per l'ascolto prima di prove/servizio (`Split In Batches` + `Wait 2–5s`).
 
 ```
-▶ Ogni giorno 09:30 → Fetch getServiziJSON → Fetch getContatti → Filtra servizi domani → IF destinatari → Loop + Wait 2–5s → Invia WA (service)
+▶ Venerdì 07:00 → Fetch getServiziJSON → Fetch getContatti → Filtra Weekend (Ven–Dom) → IF destinatari → Loop + Wait 2–5s → Invia WA (service)
 ```
+
+---
+
+## WF6 — Broadcast Pubblicazione (`Nuovi turni pubblicati`)
+
+Sub-workflow invocato da `Master Router WA` (`CEe49omnolfDTxS5`, attualmente `disabled` durante il POC): quando `SAMANTA` scrive **`/pubblica`** su `service` (cooldown `6h`), invia a **tutti** i contatti con `NOTIFICHE=SI` l'avviso fisso asettico con link app + link calendario personale `WF5`, poi invia conferma a Samanta. Tutti gli altri mittenti sono ignorati silenziosamente.
 
 ---
 
@@ -83,7 +90,7 @@ Workflow manuale per recuperare i group JID. Eseguire dall'UI n8n quando serve t
 
 1. Istanza `service` (`+39 353 461 4794`) attiva su Evolution API (`http://10.10.30.108`) senza webhook (solo uscita per Turni Sounds).
 2. Env `$env.EVOLUTION_SERVICE_TOKEN` configurata su Coolify (`n8n`).
-3. `WF2` e `WF3` validati (`0` errori), testati su `+393333373757` e **attivati in produzione** il `23/12/2026`.
+3. `WF2` e `WF3` validati (`0` errori), testati su `+393333373757` e **sospesi (`active: false`)** durante il POC ristretto; pronti per l'attivazione al go-live del team completo.
 
 ---
 

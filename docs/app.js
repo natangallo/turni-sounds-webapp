@@ -649,7 +649,7 @@ if (typeof document !== 'undefined') {
       <span class="home-guide-footer-icon"><i class="fa-regular fa-circle-question"></i></span>
       <span class="home-guide-footer-text">
         <div class="home-guide-footer-title">Guida &amp; info sull'app</div>
-        <div class="home-guide-footer-sub">Come funzionano turni, scalette e calendario</div>
+        <div class="home-guide-footer-sub">Come funzionano turni, scalette, notifiche e calendario</div>
       </span>
       <i class="fa-solid fa-chevron-right home-guide-footer-chev"></i>
     </button>`;
@@ -1190,6 +1190,33 @@ if (typeof document !== 'undefined') {
     },
     {
       id: 'g-card-6',
+      icon: 'fa-brands fa-whatsapp',
+      label: 'Notifiche WhatsApp automatiche',
+      mockHtml: `
+        <div class="mk-wa-rows">
+          <div class="mk-wa-row">
+            <span class="mk-wa-pill">Lun 18:00</span>
+            <div class="mk-wa-desc">Turni della settimana<span>Solo se sei di turno + link calendario</span></div>
+          </div>
+          <div class="mk-wa-row">
+            <span class="mk-wa-pill soft">Ven 07:00</span>
+            <div class="mk-wa-desc">Reminder weekend + playlist YT<span>Solo se sei di turno, per ascoltare i brani</span></div>
+          </div>
+          <div class="mk-wa-row">
+            <span class="mk-wa-pill soft">Aggiornato</span>
+            <div class="mk-wa-desc">Nuovi turni pubblicati<span>Avviso a tutto il team su cambio mese</span></div>
+          </div>
+        </div>
+        <div class="mk-wa-bubble">
+          <div class="mk-wa-bubble-head"><i class="fa-solid fa-music" style="font-size:9px"></i> Turni Sounds — Notifica automatica</div>
+          <div class="mk-wa-bubble-txt">Buon venerdì! Questo weekend sei in turno (<strong>band</strong>).<br>Scaletta completa + link playlist YouTube per ripassare.</div>
+        </div>
+        <div class="mk-wa-noreply"><i class="fa-regular fa-paper-plane"></i> Solo invio · Numero non monitorato</div>`,
+      copyHtml: `Se sei di turno nella settimana ricevi un promemoria su WhatsApp il <strong>lunedì alle 18:00</strong> (con link al calendario) e il <strong>venerdì alle 07:00</strong> con scaletta e <strong>playlist YouTube</strong> da ascoltare; quando escono i nuovi turni arriva un avviso a tutto il team.
+        <span class="guide-copy-note">Canale automatico di sola uscita: non rispondere su quel numero. Per cambi turno o domande scrivi sempre nella chat del team.</span>`
+    },
+    {
+      id: 'g-card-7',
       icon: 'fa-solid fa-mobile-screen-button',
       label: 'App su Home, Tema & Dati',
       mockHtml: `
